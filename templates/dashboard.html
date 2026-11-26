@@ -9,7 +9,7 @@
 </div>
 <div class="two">
   <section class="card"><h2 style="font-size:1.25rem">Candidatos por vaga</h2>
-    {% for v,n in por_vaga %}<div class="bar-row"><a href="{{ url_for('kanban', vid=v.id) }}">{{ v.titulo|truncate(22) }}</a><div class="bar"><i style="width:{{ (100*n/total) if total else 0 }}%"></i></div><strong>{{n}}</strong></div>
+    {% for v in vagas %}{% set n = v.total_candidatos %}<div class="bar-row"><a href="{{ url_for('kanban', id_vaga=v.id_vaga) }}">{{ v.titulo|truncate(22) }}</a><div class="bar"><i style="width:{{ (100*n/total) if total else 0 }}%"></i></div><strong>{{n}}</strong></div>
     {% else %}<p class="hint">Você ainda não criou vagas.</p>{% endfor %}</section>
   <section class="card"><h2 style="font-size:1.25rem">Candidatos por etapa</h2>
     {% for e in ETAPAS %}<div class="bar-row"><span>{{e}}</span><div class="bar"><i style="width:{{ (100*por_etapa[e]/total) if total else 0 }}%"></i></div><strong>{{ por_etapa[e] }}</strong></div>{% endfor %}</section>

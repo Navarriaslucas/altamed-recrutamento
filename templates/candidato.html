@@ -1,9 +1,9 @@
 {% extends "base_admin.html" %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('kanban', vid=c.vaga_id) }}">← {{ c.vaga.titulo }}</a></p>
+<p class="crumbs"><a href="{{ url_for('kanban', id_vaga=c.vaga_id) }}">← {{ c.vaga_titulo }}</a></p>
 <div class="page-head"><h1>{{ c.nome }}</h1><span class="badge">{{ c.etapa }}</span></div>
 <div class="two">
-<section class="card"><h2 style="font-size:1.25rem">Contato</h2><p>{{ c.telefone }}<br>{{ c.email }}</p><p class="hint">Candidatura em {{ c.criado.strftime('%d/%m/%Y') }} · LGPD aceita em {{ c.lgpd_em.strftime('%d/%m/%Y') }}</p>
+<section class="card"><h2 style="font-size:1.25rem">Contato</h2><p>{{ c.telefone }}<br>{{ c.email }}</p><p class="hint">Candidatura em {{ c.criado_em.strftime('%d/%m/%Y') }} · LGPD aceita em {{ c.lgpd_em.strftime('%d/%m/%Y') }}</p>
 <h2 style="font-size:1.25rem;margin-top:24px">Entrevista</h2>
 <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
 <div class="field"><label for="entrevistado">Já entrevistado?</label><select id="entrevistado" name="entrevistado"><option value="nao">Não</option><option value="sim" {{ 'selected' if c.entrevistado }}>Sim</option></select></div>

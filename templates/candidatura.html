@@ -1,7 +1,7 @@
 {% extends "base_top.html" %}
 {% block title %}Candidatura — {{ v.titulo }}{% endblock %}
 {% block content %}<div class="page"><div class="container page-narrow">
-<p class="crumbs"><a href="{{ url_for('vaga', vid=v.id) }}">← {{ v.titulo }}</a></p>
+<p class="crumbs"><a href="{{ url_for('vaga', id_vaga=v.id_vaga) }}">← {{ v.titulo }}</a></p>
 <h1>Candidatura: {{ v.titulo }}</h1>
 <form method="post" novalidate>
 <input type="hidden" name="csrf" value="{{ csrf_token }}">

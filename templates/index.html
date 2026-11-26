@@ -22,10 +22,10 @@
 <section class="section vagas-section" id="vagas"><div class="container">
   <div class="section-heading"><p class="eyebrow"><span></span> Mural de vagas</p><h2>Vagas abertas</h2><p>Escolha uma vaga para ver a descrição completa, os requisitos e o piso salarial.</p></div>
   {% if vagas %}<div class="vagas-grid">{% for v in vagas %}
-    <article class="card vaga-card"><div class="tags">{% if v.area %}<span class="tag">{{v.area}}</span>{% endif %}{% if v.local %}<span class="tag">{{v.local}}</span>{% endif %}</div>
+    <article class="card vaga-card"><div class="tags">{% if v.area %}<span class="tag">{{v.area}}</span>{% endif %}{% if v.modalidade %}<span class="tag">{{v.modalidade}}</span>{% endif %}</div>
       <h3>{{ v.titulo }}</h3><p>{{ (v.descricao or '')|truncate(130) }}</p>
       <div class="hint">Piso salarial: <strong>{{ v.piso or 'a combinar' }}</strong></div>
-      <a class="button button-small" href="{{ url_for('vaga', vid=v.id) }}">Ver vaga</a></article>{% endfor %}</div>
+      <a class="button button-small" href="{{ url_for('vaga', id_vaga=v.id_vaga) }}">Ver vaga</a></article>{% endfor %}</div>
   {% else %}<div class="vazio">No momento não há vagas abertas. Volte em breve — novas oportunidades são publicadas aqui.</div>{% endif %}
 </div></section>
 
