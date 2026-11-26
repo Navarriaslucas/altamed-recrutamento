@@ -1,24 +1,97 @@
-{% extends "base_admin.html" %}
-{% block content %}
-<p class="crumbs"><a href="{{ url_for('kanban', id_vaga=c.vaga_id) }}">← {{ c.vaga_titulo }}</a></p>
-<div class="page-head"><h1>{{ c.nome }}</h1><span class="badge">{{ c.etapa }}</span></div>
+{% extends 'layout/base_painel.html' %}
+
+{% block titulo_aba %}{{ candidato.nome }} — Painel Altamed{% endblock %}
+
+{% block conteudo %}
+<p class="crumbs"><a href="{{ url_for('kanban', id_vaga=candidato.vaga_id) }}">← {{ candidato.vaga_titulo }}</a></p>
+
+<div class="page-head">
+    <h1>{{ candidato.nome }}</h1>
+    <span class="badge">{{ candidato.etapa }}</span>
+</div>
+
 <div class="two">
-<section class="card"><h2 style="font-size:1.25rem">Contato</h2><p>{{ c.telefone }}<br>{{ c.email }}</p><p class="hint">Candidatura em {{ c.criado_em.strftime('%d/%m/%Y') }} · LGPD aceita em {{ c.lgpd_em.strftime('%d/%m/%Y') }}</p>
-<h2 style="font-size:1.25rem;margin-top:24px">Entrevista</h2>
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
-<div class="field"><label for="entrevistado">Já entrevistado?</label><select id="entrevistado" name="entrevistado"><option value="nao">Não</option><option value="sim" {{ 'selected' if c.entrevistado }}>Sim</option></select></div>
-<div class="field"><label for="data_entrevista">Data da entrevista</label><input id="data_entrevista" name="data_entrevista" type="date" value="{{ c.data_entrevista or '' }}"></div>
-<div class="field"><label for="etapa">Etapa</label><select id="etapa" name="etapa">{% for e in ETAPAS %}<option {{ 'selected' if e==c.etapa }}>{{e}}</option>{% endfor %}</select></div>
-<div class="field"><label for="parecer">Parecer do entrevistador</label><textarea id="parecer" name="parecer">{{ c.parecer or '' }}</textarea></div>
-<button class="button">Salvar perfil</button></form></section>
-<section class="card"><h2 style="font-size:1.25rem">Perfil DISC</h2>
-{% if c.disc_totais %}{% set t = c.disc_totais %}{% set mx = t.values()|max %}
-<div class="disc-bars">{% for k in 'DISC' %}<div class="bar-row"><span>{{ k }} · {{ PERFIS[k] }}</span><div class="bar"><i style="width:{{ 100*t[k]/mx }}%"></i></div><strong>{{ t[k] }}</strong></div>{% endfor %}</div>
-{% set d = c.disc_dominante %}<p><strong>Fator dominante: {{ PERFIS[d] }}.</strong> {{ DISC.fichas[d]['Frase'][0] }}.</p>
-<p class="hint">{{ DISC.fichas[d]['Características Gerais'][0] }}</p>
-<details><summary><strong>Forças e pontos de atenção</strong></summary>
-<ul>{% for k,v in DISC.fichas[d].items() if k.startswith('Vantagens') or k.startswith('Desvantagens') %}{% for l in v %}<li>{{ l }}</li>{% endfor %}{% endfor %}</ul></details>
-<p class="hint">Resultado indicativo: use como apoio à entrevista, não como critério único.</p>
-{% else %}<p class="hint">Este candidato não fez o teste DISC.</p>{% endif %}</section></div>
-<section class="card" style="margin-top:22px"><h2 style="font-size:1.25rem">Respostas do questionário de cultura</h2>
-<dl class="qa">{% for q,r in c.lista_respostas %}<dt>{{ q }}</dt><dd>{{ r }}</dd>{% endfor %}</dl></section>{% endblock %}
+    <section class="card">
+        <h2 class="titulo-card">Contato</h2>
+        <p>{{ candidato.telefone }}<br>{{ candidato.email }}</p>
+        <p class="hint">
+            Candidatura em {{ candidato.criado_em.strftime('%d/%m/%Y %H:%M') }} ·
+            LGPD aceita em {{ candidato.lgpd_em.strftime('%d/%m/%Y') }}
+        </p>
+
+        <h2 class="titulo-card espaco-acima">Entrevista</h2>
+        <form action="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="field">
+                <label for="entrevistado">Já entrevistado?</label>
+                <select id="entrevistado" name="entrevistado">
+                    <option value="nao">Não</option>
+                    <option value="sim" {% if candidato.entrevistado %}selected{% endif %}>Sim</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="data_entrevista">Data da entrevista</label>
+                <input id="data_entrevista" name="data_entrevista" type="date" value="{{ candidato.data_entrevista or '' }}">
+            </div>
+            <div class="field">
+                <label for="etapa">Etapa</label>
+                <select id="etapa" name="etapa">
+                    {% for etapa in ETAPAS %}
+                        <option value="{{ etapa }}" {% if etapa == candidato.etapa %}selected{% endif %}>{{ etapa }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="parecer">Parecer do entrevistador</label>
+                <textarea id="parecer" name="parecer" maxlength="5000">{{ candidato.parecer or '' }}</textarea>
+            </div>
+            <button class="button" type="submit">Salvar perfil</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="titulo-card">Perfil DISC</h2>
+        {% if candidato.disc_totais %}
+            {% set totais = candidato.disc_totais %}
+            {% set maior = totais.values()|max %}
+            <div class="disc-bars">
+                {% for letra in 'DISC' %}
+                    <div class="bar-row">
+                        <span>{{ letra }} · {{ PERFIS[letra] }}</span>
+                        <div class="bar"><i style="width: {{ 100 * totais[letra] / maior }}%"></i></div>
+                        <strong>{{ totais[letra] }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% set dominante = candidato.disc_dominante %}
+            <p><strong>Fator dominante: {{ PERFIS[dominante] }}.</strong> {{ DISC.fichas[dominante]['Frase'][0] }}.</p>
+            <p class="hint">{{ DISC.fichas[dominante]['Características Gerais'][0] }}</p>
+            <details>
+                <summary><strong>Forças e pontos de atenção</strong></summary>
+                <ul>
+                    {% for chave, linhas in DISC.fichas[dominante].items() if chave.startswith('Vantagens') or chave.startswith('Desvantagens') %}
+                        {% for linha in linhas %}
+                            <li>{{ linha }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </details>
+            <p class="hint">Resultado indicativo: use como apoio à entrevista, não como critério único.</p>
+        {% else %}
+            <p class="hint">Este candidato não fez o teste DISC.</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="card espaco-acima">
+    <h2 class="titulo-card">Respostas do questionário de cultura</h2>
+    <dl class="qa">
+        {% for pergunta, resposta in candidato.lista_respostas %}
+            <dt>{{ pergunta }}</dt>
+            <dd>{{ resposta }}</dd>
+        {% endfor %}
+    </dl>
+</section>
+{% endblock %}

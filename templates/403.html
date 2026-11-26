@@ -1,0 +1,14 @@
+{% extends 'layout/base.html' %}
+
+{% block titulo_aba %}Acesso negado — Grupo Altamed{% endblock %}
+
+{% block corpo %}
+<div class="clean">
+    <div class="card centralizado">
+        <p class="codigo-erro">403</p>
+        <h1>Acesso negado</h1>
+        <p>Você não tem permissão para abrir esta página. Ela pertence a outro responsável ou é exclusiva da gerência.</p>
+        <a class="button" href="{{ url_for('dashboard') }}">Voltar ao painel</a>
+    </div>
+</div>
+{% endblock %}

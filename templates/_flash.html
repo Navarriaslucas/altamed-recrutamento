@@ -1,0 +1,10 @@
+{# Mensagens do flash. Categorias usadas: success, danger, warning e info. #}
+{% with mensagens = get_flashed_messages(with_categories=true) %}
+    {% if mensagens %}
+        <div class="mensagens">
+            {% for tipo, mensagem in mensagens %}
+                <div class="flash {{ tipo }}" role="alert">{{ mensagem }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}

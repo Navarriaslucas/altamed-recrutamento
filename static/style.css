@@ -93,7 +93,7 @@ textarea{min-height:100px;resize:vertical}
 .disc-opt{display:grid;grid-template-columns:1fr 74px;gap:12px;align-items:center;padding:6px 0}
 .disc-opt select{padding:8px}.disc-q.erro{background:#fdecea;border-radius:4px;padding-inline:10px}
 .progress{height:6px;background:var(--accent);border-radius:3px;overflow:hidden;margin-bottom:8px}.progress i{display:block;height:100%;width:0;background:var(--primary);transition:width .3s}
-.flash{padding:12px 16px;border-radius:4px;margin-bottom:20px;font-weight:600}.flash.ok{background:#e3f3ea;color:var(--ok)}.flash.erro{background:#fdecea;color:var(--danger)}
+.flash{padding:12px 16px;border-radius:4px;margin-bottom:20px;font-weight:600}.flash.success{background:#e3f3ea;color:var(--ok)}.flash.danger{background:#fdecea;color:var(--danger)}.flash.warning{background:#fff1d6;color:var(--warn)}.flash.info{background:var(--accent);color:var(--deep)}
 /* login / tela limpa */
 .clean{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(120deg,var(--deep),var(--deep-2))}
 .clean .card{width:100%;max-width:440px;padding:36px}.clean .brand img{width:auto;height:90px;margin:0 auto 20px}
@@ -135,3 +135,55 @@ th{background:#eef5f3;font-size:.82rem;color:var(--muted)}tr:last-child td{borde
  .admin-main{padding:24px 18px 60px}}
 @media (max-width:560px){.stats{grid-template-columns:1fr}.stats div{border:0;border-bottom:1px solid var(--border);padding:20px 0}.hero-specs{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.disc-opt{grid-template-columns:1fr 64px}.bar-row{grid-template-columns:100px 1fr 30px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- classes que substituem o estilo inline dos templates ---------- */
+.site-main .mensagens {
+  padding-top: 24px;
+}
+.titulo-card {
+  font-size: 1.25rem;
+}
+.titulo-secao {
+  font-size: 1.4rem;
+}
+.vaga-titulo {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-top: 12px;
+}
+.piso-valor {
+  font: 750 1.8rem var(--font-display);
+  color: var(--primary);
+}
+.largura-total {
+  width: 100%;
+}
+.sem-margem-baixo {
+  margin: 14px 0 0;
+}
+.espaco-acima {
+  margin-top: 22px;
+}
+.espaco-abaixo {
+  margin-bottom: 18px;
+}
+.centralizado {
+  text-align: center;
+}
+.clean h1 {
+  font-size: 1.6rem;
+}
+.voltar {
+  text-align: center;
+  margin: 18px 0 0;
+}
+.codigo-erro {
+  font: 800 3.5rem/1 var(--font-display);
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.form-estreito {
+  max-width: 560px;
+}
+.form-largo {
+  max-width: 780px;
+}

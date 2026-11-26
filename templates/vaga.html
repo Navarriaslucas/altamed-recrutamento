@@ -1,15 +1,45 @@
-{% extends "base_top.html" %}
-{% block title %}{{ v.titulo }} — Grupo Altamed{% endblock %}
-{% block content %}<div class="page"><div class="container">
-<p class="crumbs"><a href="{{ url_for('index') }}#vagas">← Todas as vagas</a></p>
-<div class="detail-grid"><div class="prose">
-  <div class="tags">{% if v.area %}<span class="tag">{{v.area}}</span>{% endif %}{% if v.modalidade %}<span class="tag">{{v.modalidade}}</span>{% endif %}</div>
-  <h1 style="font-size:clamp(2rem,4vw,3rem);margin-top:12px">{{ v.titulo }}</h1>
-  <h2 style="font-size:1.4rem">Descrição</h2><p>{{ v.descricao }}</p>
-  <h2 style="font-size:1.4rem">Requisitos</h2><ul>{% for l in (v.requisitos or '').splitlines() if l.strip() %}<li>{{ l }}</li>{% endfor %}</ul>
-  <h2 style="font-size:1.4rem">Atividades</h2><ul>{% for l in (v.atividades or '').splitlines() if l.strip() %}<li>{{ l }}</li>{% endfor %}</ul>
+{% extends 'layout/base_site.html' %}
+
+{% block titulo_aba %}{{ vaga.titulo }} — Grupo Altamed{% endblock %}
+
+{% block conteudo %}
+<div class="page">
+    <div class="container">
+        <p class="crumbs"><a href="{{ url_for('index') }}#vagas">← Todas as vagas</a></p>
+
+        <div class="detail-grid">
+            <div class="prose">
+                <div class="tags">
+                    {% if vaga.area %}<span class="tag">{{ vaga.area }}</span>{% endif %}
+                    {% if vaga.modalidade %}<span class="tag">{{ vaga.modalidade }}</span>{% endif %}
+                </div>
+                <h1 class="vaga-titulo">{{ vaga.titulo }}</h1>
+
+                <h2 class="titulo-secao">Descrição</h2>
+                <p>{{ vaga.descricao or '' }}</p>
+
+                <h2 class="titulo-secao">Requisitos</h2>
+                <ul>
+                    {% for linha in (vaga.requisitos or '').splitlines() if linha.strip() %}
+                        <li>{{ linha }}</li>
+                    {% endfor %}
+                </ul>
+
+                <h2 class="titulo-secao">Atividades</h2>
+                <ul>
+                    {% for linha in (vaga.atividades or '').splitlines() if linha.strip() %}
+                        <li>{{ linha }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <aside class="card apply-box">
+                <p class="hint">Piso salarial</p>
+                <p class="piso-valor">{{ vaga.piso or 'A combinar' }}</p>
+                <a class="button largura-total" href="{{ url_for('candidatar', id_vaga=vaga.id_vaga) }}">Candidatar-se</a>
+                <p class="hint sem-margem-baixo">Leva cerca de 15 minutos: seus dados, um questionário curto e o teste DISC.</p>
+            </aside>
+        </div>
+    </div>
 </div>
-<aside class="card apply-box"><p class="hint">Piso salarial</p><p style="font:750 1.8rem var(--font-display);color:var(--primary)">{{ v.piso or 'A combinar' }}</p>
-  <a class="button" style="width:100%" href="{{ url_for('candidatar', id_vaga=v.id_vaga) }}">Candidatar-se</a>
-  <p class="hint" style="margin:14px 0 0">Leva cerca de 15 minutos: seus dados, um questionário curto e o teste DISC.</p></aside>
-</div></div></div>{% endblock %}
+{% endblock %}

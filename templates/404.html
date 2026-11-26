@@ -1,0 +1,14 @@
+{% extends 'layout/base.html' %}
+
+{% block titulo_aba %}Página não encontrada — Grupo Altamed{% endblock %}
+
+{% block corpo %}
+<div class="clean">
+    <div class="card centralizado">
+        <p class="codigo-erro">404</p>
+        <h1>Página não encontrada</h1>
+        <p>O endereço pode estar errado ou a vaga já foi encerrada.</p>
+        <a class="button" href="{{ url_for('index') }}#vagas">Ver vagas abertas</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,10 +1,58 @@
-{% extends "base_admin.html" %}
-{% block content %}
-<div class="page-head"><h1>Cadastrar usuário</h1></div>
-<form method="post" class="card" style="max-width:560px"><input type="hidden" name="csrf" value="{{ csrf_token }}">
-<div class="field"><label for="nome">Nome completo</label><input id="nome" name="nome" type="text" required></div>
-<div class="field"><label for="email">E-mail corporativo</label><input id="email" name="email" type="email" placeholder="nome@grupoaltamed.com.br" required></div>
-<div class="field"><label for="perfil">Perfil</label><select id="perfil" name="perfil"><option>Responsável</option><option>Gerência</option></select></div>
-<div class="field"><label for="senha">Senha inicial</label><input id="senha" name="senha" type="password" minlength="8" autocomplete="new-password" required><span class="hint">Mínimo de 8 caracteres.</span></div>
-<label class="check" style="margin-bottom:18px"><input type="checkbox" name="ativo" checked> <span>Usuário ativo</span></label>
-<div class="actions"><button class="button">Salvar usuário</button><a class="button button-ghost" href="{{ url_for('usuarios') }}">Cancelar</a></div></form>{% endblock %}
+{% extends 'layout/base_painel.html' %}
+
+{% block titulo_aba %}{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }} — Painel Altamed{% endblock %}
+
+{% block conteudo %}
+{% if acao == 'criar' %}
+    {% set destino = url_for('inserir_usuario') %}
+{% else %}
+    {% set destino = url_for('editar_usuario', id_usuario=id_usuario) %}
+{% endif %}
+
+<div class="page-head">
+    <h1>{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }}</h1>
+</div>
+
+<form action="{{ destino }}" method="post" class="card form-estreito">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+        <label for="nome">Nome completo</label>
+        <input id="nome" name="nome" type="text" required minlength="3" maxlength="120" value="{{ usuario.nome or '' }}">
+    </div>
+
+    <div class="field">
+        <label for="email">E-mail corporativo</label>
+        <input id="email" name="email" type="email" required maxlength="120"
+               placeholder="nome@grupoaltamed.com.br" value="{{ usuario.email or '' }}">
+    </div>
+
+    <div class="field">
+        <label for="perfil">Perfil</label>
+        <select id="perfil" name="perfil">
+            {% for opcao in PERFIS_USUARIO %}
+                <option value="{{ opcao }}" {% if opcao == usuario.perfil %}selected{% endif %}>{{ opcao }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="senha">{{ 'Senha inicial' if acao == 'criar' else 'Nova senha' }}</label>
+        <input id="senha" name="senha" type="password" minlength="8" maxlength="72" autocomplete="new-password"
+               {% if acao == 'criar' %}required{% endif %}>
+        <span class="hint">
+            {{ 'Mínimo de 8 caracteres.' if acao == 'criar' else 'Deixe em branco para manter a senha atual.' }}
+        </span>
+    </div>
+
+    <label class="check espaco-abaixo">
+        <input type="checkbox" name="ativo" value="sim" {% if usuario.ativo %}checked{% endif %}>
+        <span>Usuário ativo</span>
+    </label>
+
+    <div class="actions">
+        <a class="button button-ghost" href="{{ url_for('listar_usuarios') }}">Cancelar</a>
+        <button class="button" type="submit">{{ 'Salvar usuário' if acao == 'criar' else 'Salvar alterações' }}</button>
+    </div>
+</form>
+{% endblock %}
