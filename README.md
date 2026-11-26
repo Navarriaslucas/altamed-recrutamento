@@ -1,6 +1,16 @@
 # Recrutamento — Grupo Altamed
 
-Plataforma de recrutamento em Flask + MySQL: mural de vagas, candidatura (dados, questionário de cultura, teste DISC e aceite da LGPD) e painel administrativo (dashboard, Kanban por vaga e usuários).
+Plataforma de recrutamento em Flask + MySQL: mural de vagas, candidatura (dados, questionário de cultura, teste DISC e aceite da LGPD) e painel administrativo.
+
+## O que o sistema faz
+
+- **Site público:** mural de vagas abertas, página da vaga e formulário de candidatura com o teste DISC.
+- **Painel:** dashboard, cadastro e edição de vagas (pausar, encerrar ou excluir), Kanban por vaga e ficha de entrevista do candidato.
+- **Candidatos:** lista com busca por nome ou e-mail, filtro por vaga e etapa, ordenação e paginação de 10 em 10.
+- **Lixeira:** o candidato excluído vai para a lixeira (exclusão lógica com `deletado_em`) e pode ser restaurado. Pelo "Apagar de vez", os dados saem do banco, como pede a LGPD quando o candidato solicita.
+- **Usuários (só a Gerência):** cadastrar, editar, trocar senha, desativar e excluir. Quem é responsável por alguma vaga não pode ser excluído, só desativado.
+- **Permissões:** o responsável vê só as vagas dele; a Gerência vê todas.
+- **Segurança:** senhas com hash, `CSRFProtect` em todos os formulários POST, SQL só com `%s` e páginas de erro 403, 404 e 500.
 
 ## Como rodar na sua máquina
 
@@ -44,11 +54,21 @@ altamed-recrutamento/
 ├── testar_conexao.py   testa a conexão com o banco
 ├── .env.example        modelo do .env (o .env de verdade não vai para o GitHub)
 ├── data/disc.json      26 perguntas e perfis do teste DISC
-├── static/             CSS, JavaScript (Kanban e DISC) e logo
+├── validacoes/         uma validação por tabela (vaga, usuário, candidato)
+├── static/             CSS, JavaScript (Kanban, DISC e janela de exclusão) e logo
 └── templates/
-    ├── base.html        sem menu (login, agradecimento)
-    ├── base_top.html    menu superior (parte pública)
-    └── base_admin.html  menu lateral (painel)
+    ├── layout/
+    │   ├── base.html          esqueleto, sem menu (login, agradecimento, erros)
+    │   ├── base_site.html     menu superior (parte pública)
+    │   └── base_painel.html   menu lateral (painel)
+    ├── _flash.html            mensagens (include)
+    ├── _modal_excluir.html    janela de confirmação (include)
+    ├── 403.html, 404.html, 500.html
+    ├── index.html, vaga.html, candidatura.html, obrigado.html, privacidade.html
+    ├── login.html, dashboard.html
+    ├── vagas/        vagas_lista, vaga_form, kanban
+    ├── candidatos/   candidatos_lista, candidato_detalhe, candidatos_lixeira
+    └── usuarios/     usuarios_lista, usuario_form
 ```
 
 ## Banco de dados
