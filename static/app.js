@@ -1,22 +1,98 @@
-// menu móvel
-document.querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click',()=>{
-  const t=document.querySelector(b.dataset.toggle);t.classList.toggle('open');b.setAttribute('aria-expanded',t.classList.contains('open'))}));
-// DISC: sem repetir nota na mesma pergunta + progresso
-const disc=document.querySelectorAll('.disc-q');
-function checarDisc(){let ok=0;disc.forEach(q=>{const vs=[...q.querySelectorAll('select')].map(s=>s.value).filter(Boolean);
-  const dup=new Set(vs).size!==vs.length;q.classList.toggle('erro',dup);if(vs.length===4&&!dup)ok++});
-  const p=document.querySelector('#disc-prog');if(p){p.style.width=(100*ok/disc.length)+'%';document.querySelector('#disc-count').textContent=ok+' de '+disc.length}}
-document.querySelectorAll('.disc-q select').forEach(s=>s.addEventListener('change',checarDisc));checarDisc();
-// Kanban
-const csrf=document.querySelector('meta[name=csrf]')?.content;let drag=null;
-document.querySelectorAll('.kcard').forEach(c=>{
-  c.addEventListener('dragstart',e=>{drag=c;c.classList.add('dragging');e.dataTransfer.setData('text/plain',c.dataset.id)});
-  c.addEventListener('dragend',()=>{c.classList.remove('dragging');drag=null})});
-document.querySelectorAll('.col').forEach(col=>{
-  col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over')});
-  col.addEventListener('dragleave',()=>col.classList.remove('over'));
-  col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('over');if(!drag)return;
-    const from=drag.parentElement,card=drag;col.querySelector('.lista').appendChild(card);
-    const r=await fetch('/admin/candidatos/'+card.dataset.id+'/etapa',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({etapa:col.dataset.etapa})});
-    if(!r.ok){from.appendChild(card);alert('Não foi possível mover o candidato. Tente novamente.')}
-    document.querySelectorAll('.col').forEach(c=>c.querySelector('.n').textContent=c.querySelectorAll('.kcard').length)})});
+// ---------- Menu do celular (abre e fecha) ----------
+document.querySelectorAll('[data-toggle]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+        const menu = document.querySelector(botao.dataset.toggle);
+        menu.classList.toggle('open');
+        botao.setAttribute('aria-expanded', menu.classList.contains('open'));
+    });
+});
+
+
+// ---------- Teste DISC: avisa nota repetida e mostra o progresso ----------
+const perguntasDisc = document.querySelectorAll('.disc-q');
+
+function conferirDisc() {
+    let completas = 0;
+
+    perguntasDisc.forEach(function (pergunta) {
+        const notas = [...pergunta.querySelectorAll('select')]
+            .map(function (campo) { return campo.value; })
+            .filter(Boolean);
+        const repetiu = new Set(notas).size !== notas.length;
+
+        pergunta.classList.toggle('erro', repetiu);
+        if (notas.length === 4 && !repetiu) {
+            completas++;
+        }
+    });
+
+    const barra = document.getElementById('disc-prog');
+    if (barra) {
+        barra.style.width = (100 * completas / perguntasDisc.length) + '%';
+        document.getElementById('disc-count').textContent = completas + ' de ' + perguntasDisc.length;
+    }
+}
+
+document.querySelectorAll('.disc-q select').forEach(function (campo) {
+    campo.addEventListener('change', conferirDisc);
+});
+conferirDisc();
+
+
+// ---------- Kanban: arrastar o cartão muda a etapa do candidato ----------
+const tokenCsrf = document.querySelector('meta[name="csrf-token"]').content;
+let cartaoArrastado = null;
+
+function atualizarContadores() {
+    document.querySelectorAll('.col').forEach(function (coluna) {
+        coluna.querySelector('.n').textContent = coluna.querySelectorAll('.kcard').length;
+    });
+}
+
+document.querySelectorAll('.kcard').forEach(function (cartao) {
+    cartao.addEventListener('dragstart', function (evento) {
+        cartaoArrastado = cartao;
+        cartao.classList.add('dragging');
+        evento.dataTransfer.setData('text/plain', cartao.dataset.url);
+    });
+    cartao.addEventListener('dragend', function () {
+        cartao.classList.remove('dragging');
+        cartaoArrastado = null;
+    });
+});
+
+document.querySelectorAll('.col').forEach(function (coluna) {
+    coluna.addEventListener('dragover', function (evento) {
+        evento.preventDefault();
+        coluna.classList.add('over');
+    });
+    coluna.addEventListener('dragleave', function () {
+        coluna.classList.remove('over');
+    });
+    coluna.addEventListener('drop', async function (evento) {
+        evento.preventDefault();
+        coluna.classList.remove('over');
+        if (!cartaoArrastado) {
+            return;
+        }
+
+        const cartao = cartaoArrastado;
+        const listaAnterior = cartao.parentElement;
+        coluna.querySelector('.lista').appendChild(cartao);
+
+        const resposta = await fetch(cartao.dataset.url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': tokenCsrf
+            },
+            body: JSON.stringify({ etapa: coluna.dataset.etapa })
+        });
+
+        if (!resposta.ok) {
+            listaAnterior.appendChild(cartao);
+            alert('Não foi possível mover o candidato. Tente novamente.');
+        }
+        atualizarContadores();
+    });
+});
