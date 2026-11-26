@@ -254,3 +254,36 @@ th{background:#eef5f3;font-size:.82rem;color:var(--muted)}tr:last-child td{borde
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ---------- teste DISC: colunas "Mais" e "Menos" ---------- */
+.disc-opt {
+  grid-template-columns: 1fr 56px 56px;
+  border-bottom: 1px solid var(--accent);
+}
+.disc-opt:last-child {
+  border-bottom: 0;
+}
+.disc-opt input[type="radio"] {
+  justify-self: center;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.disc-cabecalho {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.disc-cabecalho span {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+@media (max-width: 560px) {
+  .disc-opt {
+    grid-template-columns: 1fr 44px 44px;
+  }
+}

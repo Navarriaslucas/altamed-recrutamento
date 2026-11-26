@@ -50,27 +50,34 @@ def validar_questionario(form, perguntas):
 
 
 def validar_disc(form, perguntas_disc):
-    """Lê as notas de 1 a 4 de cada opção (campo disc_<pergunta>_<letra>) e soma por perfil.
+    """Em cada pergunta o candidato marca a opção que MAIS combina e a que MENOS combina com ele
+    (campos disc_<pergunta>_mais e disc_<pergunta>_menos, com a letra da opção).
+    Pontuação de cada pergunta: a opção "mais" vale 2, a "menos" vale 0 e as outras duas valem 1.
     Devolve (respostas, totais, erros)."""
     respostas = {}
     totais = {'D': 0, 'I': 0, 'S': 0, 'C': 0}
     erros = []
 
-    for pergunta in perguntas_disc:
-        notas = {}
-        for opcao in pergunta['opcoes']:
-            valor = form.get(f"disc_{pergunta['n']}_{opcao['letra']}", '')
-            if valor in ('1', '2', '3', '4'):
-                notas[opcao['letra']] = int(valor)
+    # numero é a posição na tela (1, 2, 3...), que é o que o candidato enxerga
+    for numero, pergunta in enumerate(perguntas_disc, start=1):
+        letras = [opcao['letra'] for opcao in pergunta['opcoes']]
+        mais = form.get(f"disc_{pergunta['n']}_mais", '')
+        menos = form.get(f"disc_{pergunta['n']}_menos", '')
 
-        if len(notas) < len(pergunta['opcoes']):
-            erros.append(f"Teste DISC, pergunta {pergunta['n']}: dê uma nota de 1 a 4 para cada opção.")
-        elif sorted(notas.values()) != [1, 2, 3, 4]:
-            erros.append(f"Teste DISC, pergunta {pergunta['n']}: use cada número (1, 2, 3 e 4) uma única vez, sem empates.")
+        if mais not in letras or menos not in letras:
+            erros.append(f'Teste de perfil, pergunta {numero}: marque a opção que mais combina e a que menos combina com você.')
+        elif mais == menos:
+            erros.append(f'Teste de perfil, pergunta {numero}: a mesma opção não pode ser "mais" e "menos" ao mesmo tempo.')
         else:
-            respostas[str(pergunta['n'])] = notas
+            respostas[str(pergunta['n'])] = {'mais': mais, 'menos': menos}
             for opcao in pergunta['opcoes']:
-                totais[opcao['perfil']] += notas[opcao['letra']]
+                if opcao['letra'] == mais:
+                    pontos = 2
+                elif opcao['letra'] == menos:
+                    pontos = 0
+                else:
+                    pontos = 1
+                totais[opcao['perfil']] += pontos
 
     return respostas, totais, erros
 

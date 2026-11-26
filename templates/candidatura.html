@@ -52,27 +52,30 @@
             </fieldset>
 
             <fieldset class="fieldset">
-                <legend>Avaliação de perfil (DISC)</legend>
-                <p>Em cada pergunta, dê uma nota de <strong>1 a 4</strong> para cada opção: <strong>4</strong> para a que <strong>mais</strong> combina com você e <strong>1</strong> para a que <strong>menos</strong> combina. Use cada número só uma vez por pergunta, sem empates.</p>
+                <legend>Teste de perfil (DISC)</legend>
+                <p>Em cada pergunta, marque <strong>uma</strong> opção na coluna <strong>Mais</strong> (a que mais combina com você) e <strong>uma</strong> na coluna <strong>Menos</strong> (a que menos combina).</p>
                 <p class="hint">Não pense demais: o primeiro pensamento costuma ser o mais sincero. Não há respostas certas ou erradas.</p>
 
                 <div class="progress" aria-hidden="true"><i id="disc-prog"></i></div>
                 <p class="hint">Perguntas completas: <span id="disc-count">0 de {{ disc|length }}</span></p>
 
                 {% for pergunta in disc %}
+                    {% set campo_mais = 'disc_%s_mais'|format(pergunta.n) %}
+                    {% set campo_menos = 'disc_%s_menos'|format(pergunta.n) %}
                     <div class="disc-q">
-                        <h4>{{ pergunta.n }}. {{ pergunta.texto }}</h4>
+                        <h4>{{ loop.index }}. {{ pergunta.texto }}</h4>
+                        <div class="disc-opt disc-cabecalho" aria-hidden="true">
+                            <span></span><span>Mais</span><span>Menos</span>
+                        </div>
                         {% for opcao in pergunta.opcoes %}
-                            {% set campo = 'disc_%s_%s'|format(pergunta.n, opcao.letra) %}
                             <div class="disc-opt">
-                                <label for="{{ campo }}">{{ opcao.letra }}. {{ opcao.texto }}</label>
-                                <select id="{{ campo }}" name="{{ campo }}" required
-                                        aria-label="Nota da opção {{ opcao.letra }} da pergunta {{ pergunta.n }}">
-                                    <option value="">—</option>
-                                    {% for nota in ['4', '3', '2', '1'] %}
-                                        <option value="{{ nota }}" {% if form.get(campo) == nota %}selected{% endif %}>{{ nota }}</option>
-                                    {% endfor %}
-                                </select>
+                                <span>{{ opcao.texto }}</span>
+                                <input type="radio" name="{{ campo_mais }}" value="{{ opcao.letra }}" required
+                                       aria-label="Mais combina: {{ opcao.texto }}"
+                                       {% if form.get(campo_mais) == opcao.letra %}checked{% endif %}>
+                                <input type="radio" name="{{ campo_menos }}" value="{{ opcao.letra }}" required
+                                       aria-label="Menos combina: {{ opcao.texto }}"
+                                       {% if form.get(campo_menos) == opcao.letra %}checked{% endif %}>
                             </div>
                         {% endfor %}
                     </div>

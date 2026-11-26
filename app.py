@@ -40,6 +40,11 @@ caminho_disc = os.path.join(os.path.dirname(__file__), 'data', 'disc.json')
 with open(caminho_disc, encoding='utf-8') as arquivo:
     DISC = json.load(arquivo)
 
+# A planilha tem 26 perguntas. O formulário usa as 12 mais ligadas ao trabalho e com respostas
+# curtas, para a candidatura ficar rápida. Todas têm uma opção de cada perfil (D, I, S e C).
+PERGUNTAS_DISC_USADAS = [4, 5, 6, 10, 12, 14, 15, 17, 20, 21, 22, 24]
+PERGUNTAS_DISC = [p for p in DISC['perguntas'] if p['n'] in PERGUNTAS_DISC_USADAS]
+
 PERFIS_DISC = {'D': 'Dominante', 'I': 'Influente', 'S': 'Estável', 'C': 'Condescendente'}
 STATUS_VAGA = ['aberta', 'pausada', 'encerrada']
 
@@ -58,7 +63,9 @@ UNIDADES = [
     ('Barra Bonita', '(14) 98807-4628'),
 ]
 
-# Questionário de cultura: 'mc' = múltipla escolha, 'texto' = resposta livre
+# Questionário de cultura: 'mc' = múltipla escolha, 'texto' = resposta livre.
+# Ficaram as 3 situações práticas (segurança, norma e cliente) e uma pergunta aberta.
+# Os códigos q1, q3, q5 e q6 continuam os mesmos para as respostas antigas seguirem aparecendo.
 PERGUNTAS = [
     {
         'id': 'q1', 'tipo': 'mc',
@@ -67,22 +74,10 @@ PERGUNTAS = [
                    'Corrijo sozinho sem avisar ninguém', 'Não é minha responsabilidade'],
     },
     {
-        'id': 'q2', 'tipo': 'mc',
-        'texto': 'O que mais pesa na sua rotina de trabalho?',
-        'opcoes': ['Cuidado com as pessoas', 'Cumprir prazos a qualquer custo',
-                   'Autonomia total', 'Reconhecimento individual'],
-    },
-    {
         'id': 'q3', 'tipo': 'mc',
         'texto': 'Diante de uma norma de segurança que você considera burocrática:',
         'opcoes': ['Sigo e proponho melhorias pelos canais certos', 'Sigo só quando estou sendo observado',
                    'Ignoro se atrapalhar a produtividade', 'Sigo sem questionar nada'],
-    },
-    {
-        'id': 'q4', 'tipo': 'mc',
-        'texto': 'Como você prefere trabalhar?',
-        'opcoes': ['Em equipe, dividindo responsabilidades', 'Sozinho, sem interferência',
-                   'Sob supervisão constante', 'Depende do dia'],
     },
     {
         'id': 'q5', 'tipo': 'mc',
@@ -92,11 +87,7 @@ PERGUNTAS = [
     },
     {
         'id': 'q6', 'tipo': 'texto',
-        'texto': 'Por que você quer trabalhar com saúde ocupacional no Grupo Altamed?',
-    },
-    {
-        'id': 'q7', 'tipo': 'texto',
-        'texto': 'Conte uma situação em que você agiu com responsabilidade e cuidado com outras pessoas.',
+        'texto': 'Em poucas linhas: por que você quer trabalhar com saúde ocupacional no Grupo Altamed?',
     },
 ]
 
@@ -307,7 +298,7 @@ def candidatar(id_vaga):
 
         erros = validar_dados_pessoais(nome, telefone, email)
         erros += validar_questionario(request.form, PERGUNTAS)
-        respostas_disc, totais, erros_disc = validar_disc(request.form, DISC['perguntas'])
+        respostas_disc, totais, erros_disc = validar_disc(request.form, PERGUNTAS_DISC)
         erros += erros_disc
         if not request.form.get('lgpd'):
             erros.append('É necessário aceitar a política de privacidade para enviar.')
@@ -336,7 +327,7 @@ def candidatar(id_vaga):
                     raise
 
     return render_template('candidatura.html', vaga=vaga_encontrada, perguntas=PERGUNTAS,
-                           disc=DISC['perguntas'], form=request.form)
+                           disc=PERGUNTAS_DISC, form=request.form)
 
 
 @app.route('/obrigado')

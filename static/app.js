@@ -8,20 +8,16 @@ document.querySelectorAll('[data-toggle]').forEach(function (botao) {
 });
 
 
-// ---------- Teste DISC: avisa nota repetida e mostra o progresso ----------
+// ---------- Teste DISC: uma opção "mais" e uma "menos" por pergunta ----------
 const perguntasDisc = document.querySelectorAll('.disc-q');
 
 function conferirDisc() {
     let completas = 0;
 
     perguntasDisc.forEach(function (pergunta) {
-        const notas = [...pergunta.querySelectorAll('select')]
-            .map(function (campo) { return campo.value; })
-            .filter(Boolean);
-        const repetiu = new Set(notas).size !== notas.length;
-
-        pergunta.classList.toggle('erro', repetiu);
-        if (notas.length === 4 && !repetiu) {
+        const mais = pergunta.querySelector('input[name$="_mais"]:checked');
+        const menos = pergunta.querySelector('input[name$="_menos"]:checked');
+        if (mais && menos) {
             completas++;
         }
     });
@@ -33,8 +29,17 @@ function conferirDisc() {
     }
 }
 
-document.querySelectorAll('.disc-q select').forEach(function (campo) {
-    campo.addEventListener('change', conferirDisc);
+document.querySelectorAll('.disc-q input[type="radio"]').forEach(function (campo) {
+    campo.addEventListener('change', function () {
+        // Se a mesma opção for marcada nas duas colunas, desmarca a outra coluna
+        const linha = campo.closest('.disc-opt');
+        linha.querySelectorAll('input[type="radio"]').forEach(function (outro) {
+            if (outro !== campo) {
+                outro.checked = false;
+            }
+        });
+        conferirDisc();
+    });
 });
 conferirDisc();
 
