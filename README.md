@@ -51,6 +51,7 @@ altamed-recrutamento/
 ├── banco.sql           criação do banco e das tabelas
 ├── vagas_exemplo.sql   vagas de exemplo (opcional)
 ├── criar_admin.py      cria o primeiro usuário da Gerência
+├── trocar_senha.py     troca a senha de um usuário (quem esqueceu a senha)
 ├── testar_conexao.py   testa a conexão com o banco
 ├── .env.example        modelo do .env (o .env de verdade não vai para o GitHub)
 ├── data/disc.json      26 perguntas e perfis do teste DISC
@@ -76,3 +77,11 @@ altamed-recrutamento/
 Três tabelas: `usuarios`, `vagas` e `candidatos`.
 Cada vaga pertence a um usuário (`vagas.usuario_id`) e cada candidatura pertence a uma vaga (`candidatos.vaga_id`).
 Todas as consultas usam `%s` nos valores, nunca texto montado com f-string.
+
+## Esqueci a senha
+
+Com o `venv` ativo, rode o comando abaixo e informe o e-mail e a senha nova (ela não aparece enquanto você digita):
+
+```
+python trocar_senha.py
+```
