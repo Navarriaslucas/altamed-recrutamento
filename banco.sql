@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS candidatos (
     lgpd_em         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- quando aceitou a política
     criado_em       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     atualizado_em   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deletado_em     DATETIME NULL,      -- NULL = ativo; com data = está na lixeira
+    -- a mesma pessoa (e-mail) só se candidata uma vez a cada vaga
+    CONSTRAINT uq_candidatos_vaga_email UNIQUE (vaga_id, email),
     CONSTRAINT fk_candidatos_vagas FOREIGN KEY (vaga_id)
         REFERENCES vagas (id_vaga)
         ON DELETE RESTRICT ON UPDATE CASCADE
