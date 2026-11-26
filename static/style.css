@@ -187,3 +187,70 @@ th{background:#eef5f3;font-size:.82rem;color:var(--muted)}tr:last-child td{borde
 .form-largo {
   max-width: 780px;
 }
+
+/* ---------- janela de confirmação (dialog) ---------- */
+.modal {
+  border: 0;
+  border-radius: 6px;
+  padding: 26px;
+  width: min(460px, calc(100% - 32px));
+  box-shadow: 0 20px 60px -20px var(--foreground);
+}
+.modal::backdrop {
+  background: rgba(22, 54, 58, 0.55);
+}
+
+/* ---------- filtros e paginação da lista de candidatos ---------- */
+.filtros {
+  display: grid;
+  grid-template-columns: 2fr 1.6fr 1fr 1.3fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.filtros .field {
+  margin-bottom: 0;
+}
+.filtros .actions {
+  align-self: end;
+}
+.contagem {
+  margin-bottom: 12px;
+}
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.paginacao a,
+.paginacao span {
+  display: inline-block;
+  min-width: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+  background: #fff;
+  font-weight: 600;
+}
+.paginacao a:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.paginacao .atual {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.paginacao .desativado {
+  color: var(--muted);
+  opacity: 0.6;
+}
+@media (max-width: 980px) {
+  .filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,0 +1,15 @@
+{# Janela de confirmação usada por todos os botões "Excluir" do painel.
+   O botão informa o endereço (data-excluir), o nome (data-nome) e um aviso (data-aviso);
+   o app.js preenche a janela e ajusta o action do formulário. A exclusão sempre vai por POST. #}
+<dialog id="modalExcluir" class="modal" aria-labelledby="tituloExcluir">
+    <form id="formExcluir" method="post" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 id="tituloExcluir" class="titulo-card">Confirmar exclusão</h2>
+        <p>Tem certeza que deseja excluir <strong id="nomeExcluir"></strong>?</p>
+        <p id="avisoExcluir" class="hint"></p>
+        <div class="actions">
+            <button type="button" class="button button-ghost" data-fechar-modal>Cancelar</button>
+            <button type="submit" class="button button-danger">Excluir</button>
+        </div>
+    </form>
+</dialog>

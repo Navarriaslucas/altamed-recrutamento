@@ -39,6 +39,26 @@ document.querySelectorAll('.disc-q select').forEach(function (campo) {
 conferirDisc();
 
 
+// ---------- Janela de confirmação de exclusão ----------
+const modalExcluir = document.getElementById('modalExcluir');
+
+document.querySelectorAll('[data-excluir]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+        document.getElementById('formExcluir').action = botao.dataset.excluir;
+        // textContent não interpreta HTML, então nomes com aspas ou < > aparecem certinho
+        document.getElementById('nomeExcluir').textContent = botao.dataset.nome;
+        document.getElementById('avisoExcluir').textContent = botao.dataset.aviso || '';
+        modalExcluir.showModal();
+    });
+});
+
+document.querySelectorAll('[data-fechar-modal]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+        modalExcluir.close();
+    });
+});
+
+
 // ---------- Kanban: arrastar o cartão muda a etapa do candidato ----------
 const tokenCsrf = document.querySelector('meta[name="csrf-token"]').content;
 let cartaoArrastado = null;
