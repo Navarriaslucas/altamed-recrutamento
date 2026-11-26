@@ -1,0 +1,113 @@
+{% extends 'layout/base_painel.html' %}
+
+{% block titulo_aba %}Candidatos — Painel Altamed{% endblock %}
+
+{% block conteudo %}
+<div class="page-head">
+    <h1>Candidatos</h1>
+    <a class="button button-small button-ghost" href="{{ url_for('lixeira_candidatos') }}">Lixeira</a>
+</div>
+
+{# Busca é leitura: vai por GET e não precisa de csrf_token #}
+<form action="{{ url_for('listar_candidatos') }}" method="get" class="card filtros">
+    <div class="field">
+        <label for="busca">Nome ou e-mail</label>
+        <input id="busca" name="busca" type="text" maxlength="120" value="{{ busca }}">
+    </div>
+    <div class="field">
+        <label for="vaga">Vaga</label>
+        <select id="vaga" name="vaga">
+            <option value="0">Todas</option>
+            {% for vaga in vagas %}
+                <option value="{{ vaga.id_vaga }}" {% if vaga.id_vaga == id_vaga %}selected{% endif %}>{{ vaga.titulo }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label for="etapa">Etapa</label>
+        <select id="etapa" name="etapa">
+            <option value="">Todas</option>
+            {% for opcao in ETAPAS %}
+                <option value="{{ opcao }}" {% if opcao == etapa %}selected{% endif %}>{{ opcao }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label for="ordem">Ordenar por</label>
+        <select id="ordem" name="ordem">
+            <option value="recentes" {% if ordem == 'recentes' %}selected{% endif %}>Mais recentes</option>
+            <option value="nome" {% if ordem == 'nome' %}selected{% endif %}>Nome</option>
+        </select>
+    </div>
+    <div class="actions">
+        <button class="button button-small" type="submit">Filtrar</button>
+        <a class="button button-small button-ghost" href="{{ url_for('listar_candidatos') }}">Limpar</a>
+    </div>
+</form>
+
+<p class="hint contagem">{{ total }} candidato(s) encontrado(s). Página {{ pagina }} de {{ total_paginas }}.</p>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Vaga</th>
+                <th>Etapa</th>
+                <th>DISC</th>
+                <th>Candidatura</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for candidato in candidatos %}
+                <tr>
+                    <td>
+                        <a class="text-link" href="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}">{{ candidato.nome }}</a><br>
+                        <small class="hint">{{ candidato.email }}</small>
+                    </td>
+                    <td>{{ candidato.vaga_titulo }}</td>
+                    <td><span class="badge">{{ candidato.etapa }}</span></td>
+                    <td>{{ candidato.disc_dominante or '—' }}</td>
+                    <td>{{ candidato.criado_em.strftime('%d/%m/%Y') }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5" class="hint">
+                        {% if busca or etapa or id_vaga %}Nenhum candidato com esses filtros.{% else %}Nenhum candidato ainda.{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if total_paginas > 1 %}
+    <nav aria-label="Páginas">
+        <ul class="paginacao">
+            <li>
+                {% if pagina > 1 %}
+                    <a href="{{ url_for('listar_candidatos', busca=busca, vaga=id_vaga, etapa=etapa, ordem=ordem, pagina=pagina - 1) }}">Anterior</a>
+                {% else %}
+                    <span class="desativado">Anterior</span>
+                {% endif %}
+            </li>
+            {% for numero in range(1, total_paginas + 1) %}
+                <li>
+                    {% if numero == pagina %}
+                        <span class="atual" aria-current="page">{{ numero }}</span>
+                    {% else %}
+                        <a href="{{ url_for('listar_candidatos', busca=busca, vaga=id_vaga, etapa=etapa, ordem=ordem, pagina=numero) }}">{{ numero }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            <li>
+                {% if pagina < total_paginas %}
+                    <a href="{{ url_for('listar_candidatos', busca=busca, vaga=id_vaga, etapa=etapa, ordem=ordem, pagina=pagina + 1) }}">Próxima</a>
+                {% else %}
+                    <span class="desativado">Próxima</span>
+                {% endif %}
+            </li>
+        </ul>
+    </nav>
+{% endif %}
+{% endblock %}

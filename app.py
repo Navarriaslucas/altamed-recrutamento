@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from datetime import datetime
 from functools import wraps
@@ -41,6 +42,14 @@ with open(caminho_disc, encoding='utf-8') as arquivo:
 
 PERFIS_DISC = {'D': 'Dominante', 'I': 'Influente', 'S': 'Estável', 'C': 'Condescendente'}
 STATUS_VAGA = ['aberta', 'pausada', 'encerrada']
+
+# Lista de candidatos: quantos por página e as ordenações permitidas
+# (ORDER BY não aceita %s, por isso só entra texto desta lista no SQL)
+POR_PAGINA = 10
+ORDENACOES = {
+    'recentes': 'c.criado_em DESC, c.id_candidato DESC',
+    'nome': 'c.nome ASC, c.id_candidato ASC',
+}
 
 UNIDADES = [
     ('Campinas', '(19) 2515-4878'),
@@ -180,8 +189,24 @@ def variaveis_dos_templates():
     }
 
 
+def eh_gerencia():
+    return usuario_logado()['perfil'] == 'Gerência'
+
+
+def pode_ver_vaga(dono_da_vaga):
+    """A Gerência acessa todas as vagas; o responsável, só as dele."""
+    return eh_gerencia() or dono_da_vaga == usuario_logado()['id_usuario']
+
+
+def filtro_vagas_visiveis():
+    """Trecho de WHERE para as listas do painel. A tabela de vagas sempre usa o apelido v."""
+    if eh_gerencia():
+        return ' WHERE 1=1', []
+    return ' WHERE v.usuario_id = %s', [usuario_logado()['id_usuario']]
+
+
 def buscar_minha_vaga(id_vaga):
-    """Busca a vaga e confere se ela é do usuário logado (404 se não existe, 403 se é de outro)."""
+    """Busca a vaga e confere a permissão (404 se não existe, 403 se é de outro responsável)."""
     vaga = execute_one(
         'SELECT id_vaga, titulo, area, modalidade, descricao, requisitos, atividades, piso, status, usuario_id '
         'FROM vagas WHERE id_vaga = %s',
@@ -189,22 +214,28 @@ def buscar_minha_vaga(id_vaga):
     )
     if vaga is None:
         abort(404)
-    if vaga['usuario_id'] != usuario_logado()['id_usuario']:
+    if not pode_ver_vaga(vaga['usuario_id']):
         abort(403)
     return vaga
 
 
-def buscar_meu_candidato(id_candidato):
-    """Busca o candidato junto com a vaga e confere se a vaga é do usuário logado."""
+def buscar_meu_candidato(id_candidato, na_lixeira=False):
+    """Busca o candidato junto com a vaga e confere a permissão.
+    na_lixeira=False procura só os ativos; True procura só os que foram para a lixeira."""
+    if na_lixeira:
+        condicao_lixeira = ' AND c.deletado_em IS NOT NULL'
+    else:
+        condicao_lixeira = ' AND c.deletado_em IS NULL'
+
     candidato = execute_one(
         'SELECT c.*, v.titulo AS vaga_titulo, v.usuario_id '
         'FROM candidatos c JOIN vagas v ON v.id_vaga = c.vaga_id '
-        'WHERE c.id_candidato = %s',
+        'WHERE c.id_candidato = %s' + condicao_lixeira,
         (id_candidato,),
     )
     if candidato is None:
         abort(404)
-    if candidato['usuario_id'] != usuario_logado()['id_usuario']:
+    if not pode_ver_vaga(candidato['usuario_id']):
         abort(403)
     return preparar_candidato(candidato)
 
@@ -285,17 +316,24 @@ def candidatar(id_vaga):
             mostrar_erros(erros)
         else:
             respostas = {p['id']: request.form[p['id']].strip() for p in PERGUNTAS}
-            execute_insert(
-                'INSERT INTO candidatos (vaga_id, nome, telefone, email, respostas, disc_respostas, '
-                'disc_d, disc_i, disc_s, disc_c) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
-                (
-                    id_vaga, nome, telefone, email,
-                    json.dumps(respostas, ensure_ascii=False),
-                    json.dumps(respostas_disc),
-                    totais['D'], totais['I'], totais['S'], totais['C'],
-                ),
-            )
-            return redirect(url_for('obrigado'))
+            try:
+                execute_insert(
+                    'INSERT INTO candidatos (vaga_id, nome, telefone, email, respostas, disc_respostas, '
+                    'disc_d, disc_i, disc_s, disc_c) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                    (
+                        id_vaga, nome, telefone, email,
+                        json.dumps(respostas, ensure_ascii=False),
+                        json.dumps(respostas_disc),
+                        totais['D'], totais['I'], totais['S'], totais['C'],
+                    ),
+                )
+                return redirect(url_for('obrigado'))
+            except Error as erro:
+                # 1062 = o UNIQUE (vaga_id, email) do banco barrou a segunda candidatura
+                if erro.errno == 1062:
+                    flash('Já recebemos uma candidatura com este e-mail para esta vaga.', 'danger')
+                else:
+                    raise
 
     return render_template('candidatura.html', vaga=vaga_encontrada, perguntas=PERGUNTAS,
                            disc=DISC['perguntas'], form=request.form)
@@ -346,23 +384,25 @@ def logout():
 @app.route('/admin')
 @login_required
 def dashboard():
-    id_usuario = usuario_logado()['id_usuario']
+    filtro, params = filtro_vagas_visiveis()
 
+    # Candidatos na lixeira não entram nas contas
     vagas = execute_query(
         'SELECT v.id_vaga, v.titulo, v.status, COUNT(c.id_candidato) AS total_candidatos '
-        'FROM vagas v LEFT JOIN candidatos c ON c.vaga_id = v.id_vaga '
-        'WHERE v.usuario_id = %s '
-        'GROUP BY v.id_vaga, v.titulo, v.status, v.criado_em '
-        'ORDER BY v.criado_em DESC',
-        (id_usuario,),
+        'FROM vagas v LEFT JOIN candidatos c ON c.vaga_id = v.id_vaga AND c.deletado_em IS NULL'
+        + filtro +
+        ' GROUP BY v.id_vaga, v.titulo, v.status, v.criado_em'
+        ' ORDER BY v.criado_em DESC',
+        params,
         fetch=True,
     )
 
     linhas_etapa = execute_query(
         'SELECT c.etapa, COUNT(*) AS total '
-        'FROM candidatos c JOIN vagas v ON v.id_vaga = c.vaga_id '
-        'WHERE v.usuario_id = %s GROUP BY c.etapa',
-        (id_usuario,),
+        'FROM candidatos c JOIN vagas v ON v.id_vaga = c.vaga_id'
+        + filtro +
+        ' AND c.deletado_em IS NULL GROUP BY c.etapa',
+        params,
         fetch=True,
     )
     por_etapa = {etapa: 0 for etapa in ETAPAS}
@@ -387,14 +427,17 @@ def dashboard():
 @app.route('/admin/vagas')
 @login_required
 def listar_vagas():
+    filtro, params = filtro_vagas_visiveis()
     vagas = execute_query(
-        'SELECT v.id_vaga, v.titulo, v.area, v.modalidade, v.status, '
+        'SELECT v.id_vaga, v.titulo, v.area, v.modalidade, v.status, u.nome AS responsavel, '
         'COUNT(c.id_candidato) AS total_candidatos '
-        'FROM vagas v LEFT JOIN candidatos c ON c.vaga_id = v.id_vaga '
-        'WHERE v.usuario_id = %s '
-        'GROUP BY v.id_vaga, v.titulo, v.area, v.modalidade, v.status, v.criado_em '
-        'ORDER BY v.criado_em DESC',
-        (usuario_logado()['id_usuario'],),
+        'FROM vagas v '
+        'JOIN usuarios u ON u.id_usuario = v.usuario_id '
+        'LEFT JOIN candidatos c ON c.vaga_id = v.id_vaga AND c.deletado_em IS NULL'
+        + filtro +
+        ' GROUP BY v.id_vaga, v.titulo, v.area, v.modalidade, v.status, u.nome, v.criado_em'
+        ' ORDER BY v.criado_em DESC',
+        params,
         fetch=True,
     )
     return render_template('vagas/vagas_lista.html', vagas=vagas)
@@ -468,13 +511,38 @@ def mudar_status_vaga(id_vaga):
     return redirect(url_for('listar_vagas'))
 
 
+@app.route('/admin/vagas/<int:id_vaga>/excluir', methods=['POST'])
+@login_required
+def excluir_vaga(id_vaga):
+    vaga_atual = buscar_minha_vaga(id_vaga)
+
+    # Vaga com candidatos (inclusive os da lixeira) não pode sumir: o histórico depende dela.
+    # Nesse caso o caminho é encerrar a vaga.
+    linha = execute_one('SELECT COUNT(*) AS total FROM candidatos WHERE vaga_id = %s', (id_vaga,))
+    if linha['total'] > 0:
+        flash(f'A vaga "{vaga_atual["titulo"]}" tem candidatos e não pode ser excluída. Use "Encerrar".', 'danger')
+        return redirect(url_for('listar_vagas'))
+
+    try:
+        execute_query('DELETE FROM vagas WHERE id_vaga = %s', (id_vaga,))
+        flash(f'Vaga "{vaga_atual["titulo"]}" excluída.', 'success')
+    except Error as erro:
+        # 1451 = a chave estrangeira barrou (chegou um candidato entre a contagem e o DELETE)
+        if erro.errno == 1451:
+            flash('A vaga recebeu candidatos e não pode mais ser excluída. Use "Encerrar".', 'danger')
+        else:
+            raise
+    return redirect(url_for('listar_vagas'))
+
+
 @app.route('/admin/vagas/<int:id_vaga>/kanban')
 @login_required
 def kanban(id_vaga):
     vaga_atual = buscar_minha_vaga(id_vaga)
     candidatos = execute_query(
         'SELECT id_candidato, nome, email, etapa, entrevistado, disc_d, disc_i, disc_s, disc_c '
-        'FROM candidatos WHERE vaga_id = %s ORDER BY criado_em, id_candidato',
+        'FROM candidatos WHERE vaga_id = %s AND deletado_em IS NULL '
+        'ORDER BY criado_em, id_candidato',
         (id_vaga,),
         fetch=True,
     )
@@ -488,6 +556,63 @@ def kanban(id_vaga):
 # =========================================================
 # PAINEL: CANDIDATOS
 # =========================================================
+
+@app.route('/admin/candidatos')
+@login_required
+def listar_candidatos():
+    busca = request.args.get('busca', '').strip()
+    etapa = request.args.get('etapa', '')
+    id_vaga = request.args.get('vaga', 0, type=int)
+    ordem = request.args.get('ordem', 'recentes')
+    pagina = request.args.get('pagina', 1, type=int)
+
+    # Valores fora da lista voltam para o padrão
+    if etapa not in ETAPAS:
+        etapa = ''
+    if ordem not in ORDENACOES:
+        ordem = 'recentes'
+
+    # Vagas que o usuário pode ver (para o filtro e para conferir o código recebido)
+    filtro, params = filtro_vagas_visiveis()
+    vagas = execute_query('SELECT v.id_vaga, v.titulo FROM vagas v' + filtro + ' ORDER BY v.titulo',
+                          params, fetch=True)
+    if id_vaga not in [vaga_item['id_vaga'] for vaga_item in vagas]:
+        id_vaga = 0
+
+    # Monta o WHERE aos poucos. Só entram no SQL trechos fixos; os valores vão em params.
+    condicoes = filtro + ' AND c.deletado_em IS NULL'
+    if busca:
+        condicoes += ' AND (c.nome LIKE %s OR c.email LIKE %s)'
+        params = params + ['%' + busca + '%', '%' + busca + '%']
+    if etapa:
+        condicoes += ' AND c.etapa = %s'
+        params = params + [etapa]
+    if id_vaga:
+        condicoes += ' AND c.vaga_id = %s'
+        params = params + [id_vaga]
+
+    base = ' FROM candidatos c JOIN vagas v ON v.id_vaga = c.vaga_id'
+    total = execute_one('SELECT COUNT(*) AS total' + base + condicoes, params)['total']
+
+    total_paginas = max(1, math.ceil(total / POR_PAGINA))
+    pagina = min(max(pagina, 1), total_paginas)
+    deslocamento = (pagina - 1) * POR_PAGINA
+
+    candidatos = execute_query(
+        'SELECT c.id_candidato, c.nome, c.email, c.etapa, c.criado_em, v.titulo AS vaga_titulo, '
+        'c.disc_d, c.disc_i, c.disc_s, c.disc_c'
+        + base + condicoes +
+        ' ORDER BY ' + ORDENACOES[ordem] + ' LIMIT %s OFFSET %s',
+        params + [POR_PAGINA, deslocamento],
+        fetch=True,
+    )
+    for candidato in candidatos:
+        preparar_candidato(candidato)
+
+    return render_template('candidatos/candidatos_lista.html', candidatos=candidatos, vagas=vagas,
+                           busca=busca, etapa=etapa, id_vaga=id_vaga, ordem=ordem,
+                           pagina=pagina, total=total, total_paginas=total_paginas)
+
 
 @app.route('/admin/candidatos/<int:id_candidato>/etapa', methods=['POST'])
 @login_required
@@ -528,6 +653,50 @@ def ver_candidato(id_candidato):
                            PERFIS=PERFIS_DISC, DISC=DISC)
 
 
+@app.route('/admin/candidatos/<int:id_candidato>/excluir', methods=['POST'])
+@login_required
+def excluir_candidato(id_candidato):
+    """Exclusão lógica: o candidato vai para a lixeira e pode ser restaurado."""
+    candidato = buscar_meu_candidato(id_candidato)
+    execute_query('UPDATE candidatos SET deletado_em = NOW() WHERE id_candidato = %s', (id_candidato,))
+    flash(f'Candidato "{candidato["nome"]}" enviado para a lixeira.', 'success')
+    return redirect(url_for('kanban', id_vaga=candidato['vaga_id']))
+
+
+@app.route('/admin/candidatos/lixeira')
+@login_required
+def lixeira_candidatos():
+    filtro, params = filtro_vagas_visiveis()
+    candidatos = execute_query(
+        'SELECT c.id_candidato, c.nome, c.email, c.deletado_em, v.titulo AS vaga_titulo '
+        'FROM candidatos c JOIN vagas v ON v.id_vaga = c.vaga_id'
+        + filtro +
+        ' AND c.deletado_em IS NOT NULL ORDER BY c.deletado_em DESC',
+        params,
+        fetch=True,
+    )
+    return render_template('candidatos/candidatos_lixeira.html', candidatos=candidatos)
+
+
+@app.route('/admin/candidatos/<int:id_candidato>/restaurar', methods=['POST'])
+@login_required
+def restaurar_candidato(id_candidato):
+    candidato = buscar_meu_candidato(id_candidato, na_lixeira=True)
+    execute_query('UPDATE candidatos SET deletado_em = NULL WHERE id_candidato = %s', (id_candidato,))
+    flash(f'Candidato "{candidato["nome"]}" restaurado.', 'success')
+    return redirect(url_for('lixeira_candidatos'))
+
+
+@app.route('/admin/candidatos/<int:id_candidato>/apagar', methods=['POST'])
+@login_required
+def apagar_candidato(id_candidato):
+    """Exclusão definitiva, só a partir da lixeira. Atende o pedido de eliminação de dados da LGPD."""
+    candidato = buscar_meu_candidato(id_candidato, na_lixeira=True)
+    execute_query('DELETE FROM candidatos WHERE id_candidato = %s', (id_candidato,))
+    flash(f'Os dados de "{candidato["nome"]}" foram apagados definitivamente.', 'success')
+    return redirect(url_for('lixeira_candidatos'))
+
+
 # =========================================================
 # PAINEL: USUÁRIOS (somente Gerência)
 # =========================================================
@@ -545,18 +714,22 @@ def listar_usuarios():
     return render_template('usuarios/usuarios_lista.html', usuarios=usuarios)
 
 
+def ler_formulario_usuario():
+    return {
+        'nome': request.form.get('nome', '').strip(),
+        'email': request.form.get('email', '').strip().lower(),
+        'perfil': request.form.get('perfil', ''),
+        'ativo': request.form.get('ativo') == 'sim',
+    }
+
+
 @app.route('/admin/usuarios/inserir', methods=['GET', 'POST'])
 @gerencia_required
 def inserir_usuario():
     usuario = {'nome': '', 'email': '', 'perfil': 'Responsável', 'ativo': True}
 
     if request.method == 'POST':
-        usuario = {
-            'nome': request.form.get('nome', '').strip(),
-            'email': request.form.get('email', '').strip().lower(),
-            'perfil': request.form.get('perfil', ''),
-            'ativo': request.form.get('ativo') == 'sim',
-        }
+        usuario = ler_formulario_usuario()
         senha = request.form.get('senha', '')
 
         erros = validar_usuario(usuario['nome'], usuario['email'], usuario['perfil'], senha)
@@ -578,6 +751,76 @@ def inserir_usuario():
                     raise
 
     return render_template('usuarios/usuario_form.html', usuario=usuario, acao='criar', id_usuario=None)
+
+
+@app.route('/admin/usuarios/<int:id_usuario>/editar', methods=['GET', 'POST'])
+@gerencia_required
+def editar_usuario(id_usuario):
+    usuario = execute_one(
+        'SELECT id_usuario, nome, email, perfil, ativo FROM usuarios WHERE id_usuario = %s',
+        (id_usuario,),
+    )
+    if usuario is None:
+        abort(404)
+    editando_a_si_mesmo = id_usuario == usuario_logado()['id_usuario']
+
+    if request.method == 'POST':
+        usuario = ler_formulario_usuario()
+        senha = request.form.get('senha', '')
+
+        erros = validar_usuario(usuario['nome'], usuario['email'], usuario['perfil'], senha, id_usuario)
+        # Evita que a gerência tranque a si mesma fora do painel
+        if editando_a_si_mesmo and (usuario['perfil'] != 'Gerência' or not usuario['ativo']):
+            erros.append('Você não pode tirar o seu próprio acesso de Gerência nem se desativar.')
+
+        if erros:
+            mostrar_erros(erros)
+        else:
+            try:
+                execute_query(
+                    'UPDATE usuarios SET nome = %s, email = %s, perfil = %s, ativo = %s WHERE id_usuario = %s',
+                    (usuario['nome'], usuario['email'], usuario['perfil'], usuario['ativo'], id_usuario),
+                )
+                if senha:
+                    execute_query('UPDATE usuarios SET senha = %s WHERE id_usuario = %s',
+                                  (generate_password_hash(senha), id_usuario))
+                flash(f'Usuário "{usuario["nome"]}" atualizado.', 'success')
+                return redirect(url_for('listar_usuarios'))
+            except Error as erro:
+                if erro.errno == 1062:
+                    flash('Já existe um usuário com este e-mail.', 'danger')
+                else:
+                    raise
+
+    return render_template('usuarios/usuario_form.html', usuario=usuario, acao='editar', id_usuario=id_usuario)
+
+
+@app.route('/admin/usuarios/<int:id_usuario>/excluir', methods=['POST'])
+@gerencia_required
+def excluir_usuario(id_usuario):
+    usuario = execute_one('SELECT id_usuario, nome FROM usuarios WHERE id_usuario = %s', (id_usuario,))
+    if usuario is None:
+        abort(404)
+
+    if id_usuario == usuario_logado()['id_usuario']:
+        flash('Você não pode excluir o seu próprio usuário.', 'danger')
+        return redirect(url_for('listar_usuarios'))
+
+    # Regra do sistema: quem é responsável por vagas não pode ser excluído, só desativado
+    linha = execute_one('SELECT COUNT(*) AS total FROM vagas WHERE usuario_id = %s', (id_usuario,))
+    if linha['total'] > 0:
+        flash(f'"{usuario["nome"]}" é responsável por {linha["total"]} vaga(s). Desative o usuário em vez de excluir.', 'danger')
+        return redirect(url_for('listar_usuarios'))
+
+    try:
+        execute_query('DELETE FROM usuarios WHERE id_usuario = %s', (id_usuario,))
+        flash(f'Usuário "{usuario["nome"]}" excluído.', 'success')
+    except Error as erro:
+        if erro.errno == 1451:
+            flash('Este usuário passou a ter vagas e não pode ser excluído. Desative-o.', 'danger')
+        else:
+            raise
+    return redirect(url_for('listar_usuarios'))
 
 
 if __name__ == '__main__':

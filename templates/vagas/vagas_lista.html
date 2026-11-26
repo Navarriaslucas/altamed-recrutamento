@@ -24,6 +24,9 @@
                     <td>
                         <strong>{{ vaga.titulo }}</strong><br>
                         <small class="hint">{{ vaga.area or '—' }} · {{ vaga.modalidade or '—' }}</small>
+                        {% if me.perfil == 'Gerência' %}
+                            <br><small class="hint">Responsável: {{ vaga.responsavel }}</small>
+                        {% endif %}
                     </td>
                     <td><span class="badge {{ vaga.status }}">{{ vaga.status|capitalize }}</span></td>
                     <td>{{ vaga.total_candidatos }}</td>
@@ -38,6 +41,12 @@
                                     <button class="button button-small button-ghost" type="submit">{{ rotulo }}</button>
                                 </form>
                             {% endfor %}
+                            {% if vaga.total_candidatos == 0 %}
+                                <button type="button" class="button button-small button-danger"
+                                        data-excluir="{{ url_for('excluir_vaga', id_vaga=vaga.id_vaga) }}"
+                                        data-nome="{{ vaga.titulo }}"
+                                        data-aviso="A vaga não tem candidatos. Esta ação não pode ser desfeita.">Excluir</button>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

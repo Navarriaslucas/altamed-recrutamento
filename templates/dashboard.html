@@ -8,7 +8,7 @@
 
 <div class="kpis">
     <div class="card kpi"><strong>{{ abertas }}</strong><span>vagas abertas</span></div>
-    <div class="card kpi"><strong>{{ total }}</strong><span>candidatos nas suas vagas</span></div>
+    <div class="card kpi"><strong>{{ total }}</strong><span>{{ 'candidatos em todas as vagas' if me.perfil == 'Gerência' else 'candidatos nas suas vagas' }}</span></div>
     <div class="card kpi"><strong>{{ por_etapa['Aprovado'] }}</strong><span>aprovados</span></div>
     <div class="card kpi"><strong>{{ conversao }}%</strong><span>taxa de conversão (aprovados ÷ candidatos)</span></div>
 </div>

@@ -17,6 +17,7 @@
                 <th>Perfil</th>
                 <th>Status</th>
                 <th>Vagas</th>
+                <th>Ações</th>
             </tr>
         </thead>
         <tbody>
@@ -29,6 +30,18 @@
                         <span class="badge {{ 'ativo' if usuario.ativo else 'inativo' }}">{{ 'Ativo' if usuario.ativo else 'Inativo' }}</span>
                     </td>
                     <td>{{ usuario.total_vagas }}</td>
+                    <td>
+                        <div class="actions">
+                            <a class="button button-small button-ghost"
+                               href="{{ url_for('editar_usuario', id_usuario=usuario.id_usuario) }}">Editar</a>
+                            {% if usuario.id_usuario != me.id_usuario and usuario.total_vagas == 0 %}
+                                <button type="button" class="button button-small button-danger"
+                                        data-excluir="{{ url_for('excluir_usuario', id_usuario=usuario.id_usuario) }}"
+                                        data-nome="{{ usuario.nome }}"
+                                        data-aviso="O acesso dessa pessoa ao painel será removido. Esta ação não pode ser desfeita.">Excluir</button>
+                            {% endif %}
+                        </div>
+                    </td>
                 </tr>
             {% endfor %}
         </tbody>

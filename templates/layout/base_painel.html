@@ -21,6 +21,10 @@
            class="{{ 'ativo' if request.endpoint in ['listar_vagas', 'inserir_vaga', 'editar_vaga', 'kanban'] }}">
             {{ 'Vagas' if me.perfil == 'Gerência' else 'Minhas vagas' }}
         </a>
+        <a href="{{ url_for('listar_candidatos') }}"
+           class="{{ 'ativo' if request.endpoint in ['listar_candidatos', 'ver_candidato'] }}">Candidatos</a>
+        <a href="{{ url_for('lixeira_candidatos') }}"
+           class="{{ 'ativo' if request.endpoint == 'lixeira_candidatos' }}">Lixeira</a>
 
         {% if me.perfil == 'Gerência' %}
             <a href="{{ url_for('listar_usuarios') }}"
@@ -43,4 +47,6 @@
         {% block conteudo %}{% endblock %}
     </main>
 </div>
+
+{% include '_modal_excluir.html' %}
 {% endblock %}
