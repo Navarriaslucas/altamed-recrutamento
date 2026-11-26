@@ -1,5 +1,15 @@
+# ambiente virtual
+venv/
 .venv/
+
+# arquivos gerados pelo Python
 __pycache__/
-*.db
-instance/
+*.pyc
+
+# senhas e configurações locais
 .env
+
+# editor e sistema operacional
+.vscode/
+Thumbs.db
+.DS_Store
