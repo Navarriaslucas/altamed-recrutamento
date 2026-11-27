@@ -1,3 +1,14 @@
+// =============================================================================
+// JavaScript do sistema de recrutamento (carregado em todas as páginas)
+// =============================================================================
+// Cada parte só age se a página tiver os elementos dela, por isso o mesmo arquivo
+// serve para o site e para o painel:
+//   - menu do celular            - avisos (flash) que somem sozinhos
+//   - teste DISC (mais/menos)    - números e barras do dashboard
+//   - janela de exclusão         - máscaras de CPF, celular e CEP
+//   - Kanban (arrastar cartões)  - mostrar/ocultar senha e busca de CEP
+// =============================================================================
+
 // ---------- Menu do celular (abre e fecha) ----------
 document.querySelectorAll('[data-toggle]').forEach(function (botao) {
     botao.addEventListener('click', function () {
@@ -25,7 +36,8 @@ function conferirDisc() {
     const barra = document.getElementById('disc-prog');
     if (barra) {
         barra.style.width = (100 * completas / perguntasDisc.length) + '%';
-        document.getElementById('disc-count').textContent = completas + ' de ' + perguntasDisc.length;
+        const contador = document.getElementById('disc-count');
+        contador.textContent = completas + ' de ' + perguntasDisc.length;
     }
 }
 
@@ -246,7 +258,8 @@ async function buscarCep() {
         aviso.classList.add('ok');
         document.getElementById('numero').focus();
     } catch (erro) {
-        aviso.textContent = 'Não foi possível consultar o CEP agora. Preencha o endereço à mão.';
+        aviso.textContent =
+            'Não foi possível consultar o CEP agora. Preencha o endereço à mão.';
         aviso.classList.add('erro');
     }
 }
