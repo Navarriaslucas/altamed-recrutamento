@@ -121,3 +121,132 @@ document.querySelectorAll('.col').forEach(function (coluna) {
         atualizarContadores();
     });
 });
+
+
+// =============================================================================
+// VISUAL DO PAINEL
+// =============================================================================
+
+// ---------- Avisos (flash): botão de fechar e somem sozinhos depois de 6 s ----------
+function fecharAviso(aviso) {
+    aviso.classList.add('saindo');
+    setTimeout(function () { aviso.remove(); }, 300);
+}
+
+document.querySelectorAll('.flash').forEach(function (aviso) {
+    aviso.querySelector('.fechar').addEventListener('click', function () {
+        fecharAviso(aviso);
+    });
+    // Mensagem de erro fica até a pessoa fechar; as outras somem sozinhas
+    if (!aviso.classList.contains('danger')) {
+        setTimeout(function () { fecharAviso(aviso); }, 6000);
+    }
+});
+
+
+// ---------- Dashboard: números contam até o valor e as barras crescem ----------
+document.querySelectorAll('[data-contar]').forEach(function (elemento) {
+    const valorFinal = Number(elemento.dataset.contar);
+    const sufixo = elemento.dataset.sufixo || '';
+    const duracao = 700;
+    const inicio = performance.now();
+
+    function passo(agora) {
+        const progresso = Math.min((agora - inicio) / duracao, 1);
+        const valor = valorFinal * progresso;
+        // Mostra casas decimais só quando o valor final tem (ex.: 12.5%)
+        const texto = Number.isInteger(valorFinal) ? Math.round(valor) : valor.toFixed(1);
+        elemento.textContent = String(texto).replace('.', ',') + sufixo;
+        if (progresso < 1) {
+            requestAnimationFrame(passo);
+        }
+    }
+    requestAnimationFrame(passo);
+});
+
+document.querySelectorAll('.bar i').forEach(function (barra) {
+    const larguraFinal = barra.style.width;   // vem do template
+    barra.style.width = '0';
+    requestAnimationFrame(function () {
+        requestAnimationFrame(function () { barra.style.width = larguraFinal; });
+    });
+});
+
+
+// ---------- Máscaras: CPF, celular/telefone e CEP enquanto a pessoa digita ----------
+// O servidor também formata e valida; a máscara é só para ajudar quem digita.
+const mascaras = {
+    cpf: function (numeros) {
+        return numeros.slice(0, 11)
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+            .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    },
+    celular: function (numeros) {
+        numeros = numeros.slice(0, 11);
+        if (numeros.length <= 2) return numeros.replace(/(\d+)/, '($1');
+        if (numeros.length <= 6) return numeros.replace(/(\d{2})(\d+)/, '($1) $2');
+        if (numeros.length <= 10) return numeros.replace(/(\d{2})(\d{4})(\d+)/, '($1) $2-$3');
+        return numeros.replace(/(\d{2})(\d{5})(\d+)/, '($1) $2-$3');
+    },
+    cep: function (numeros) {
+        return numeros.slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+    }
+};
+
+document.querySelectorAll('[data-mascara]').forEach(function (campo) {
+    const aplicar = mascaras[campo.dataset.mascara];
+    campo.addEventListener('input', function () {
+        campo.value = aplicar(campo.value.replace(/\D/g, ''));
+    });
+});
+
+
+// ---------- Mostrar / ocultar senha ----------
+document.querySelectorAll('.mostrar-senha').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+        const campo = botao.parentElement.querySelector('input');
+        const escondida = campo.type === 'password';
+        campo.type = escondida ? 'text' : 'password';
+        botao.querySelector('.bi').className = escondida ? 'bi bi-eye-slash' : 'bi bi-eye';
+        botao.setAttribute('aria-label', escondida ? 'Ocultar senha' : 'Mostrar senha');
+    });
+});
+
+
+// ---------- Capítulo 14.1: consulta de CEP no ViaCEP ----------
+// Preenche endereço, cidade e estado. É só uma ajuda: o formulário funciona sem
+// internet e o servidor confere os campos do mesmo jeito.
+async function buscarCep() {
+    const aviso = document.getElementById('avisoCep');
+    const cep = document.getElementById('cep').value.replace('-', '').trim();
+
+    aviso.className = 'hint aviso-cep';
+    if (cep.length !== 8) {
+        aviso.textContent = 'Digite os 8 números do CEP.';
+        aviso.classList.add('erro');
+        return;
+    }
+
+    aviso.textContent = 'Buscando...';
+    try {
+        const resposta = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
+        const dados = await resposta.json();
+
+        if (dados.erro) {
+            aviso.textContent = 'CEP não encontrado.';
+            aviso.classList.add('erro');
+            return;
+        }
+
+        document.getElementById('endereco').value = dados.logradouro;
+        document.getElementById('cidade').value = dados.localidade;
+        document.getElementById('estado').value = dados.uf;
+        aviso.textContent = 'Endereço preenchido. Confira e informe o número.';
+        aviso.classList.add('ok');
+        document.getElementById('numero').focus();
+    } catch (erro) {
+        aviso.textContent = 'Não foi possível consultar o CEP agora. Preencha o endereço à mão.';
+        aviso.classList.add('erro');
+    }
+}
