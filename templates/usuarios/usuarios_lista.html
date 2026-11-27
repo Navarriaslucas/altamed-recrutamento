@@ -1,11 +1,17 @@
 {% extends 'layout/base_painel.html' %}
+{# Lista de usuários do painel. O nome do perfil vem do JOIN com a tabela perfis. #}
 
 {% block titulo_aba %}Usuários — Painel Altamed{% endblock %}
 
 {% block conteudo %}
 <div class="page-head">
-    <h1>Usuários</h1>
-    <a class="button button-small" href="{{ url_for('inserir_usuario') }}">Cadastrar usuário</a>
+    <div>
+        <h1>Usuários</h1>
+        <p class="subtitulo">Quem acessa o painel e com qual perfil.</p>
+    </div>
+    <a class="button button-small" href="{{ url_for('inserir_usuario') }}">
+        <i class="bi bi-person-plus"></i> Cadastrar usuário
+    </a>
 </div>
 
 <div class="table-wrap">
@@ -13,8 +19,8 @@
         <thead>
             <tr>
                 <th>Nome</th>
-                <th>E-mail</th>
                 <th>Perfil</th>
+                <th>Contato</th>
                 <th>Status</th>
                 <th>Vagas</th>
                 <th>Ações</th>
@@ -23,9 +29,15 @@
         <tbody>
             {% for usuario in usuarios %}
                 <tr>
-                    <td><strong>{{ usuario.nome }}</strong></td>
-                    <td>{{ usuario.email }}</td>
-                    <td>{{ usuario.perfil }}</td>
+                    <td>
+                        <strong>{{ usuario.nome }}</strong><br>
+                        <small class="hint">{{ usuario.email }}</small>
+                    </td>
+                    <td><span class="badge">{{ usuario.perfil }}</span></td>
+                    <td>
+                        {{ usuario.celular or '—' }}
+                        {% if usuario.cidade %}<br><small class="hint">{{ usuario.cidade }}{% if usuario.estado %}/{{ usuario.estado }}{% endif %}</small>{% endif %}
+                    </td>
                     <td>
                         <span class="badge {{ 'ativo' if usuario.ativo else 'inativo' }}">{{ 'Ativo' if usuario.ativo else 'Inativo' }}</span>
                     </td>
@@ -33,15 +45,24 @@
                     <td>
                         <div class="actions">
                             <a class="button button-small button-ghost"
-                               href="{{ url_for('editar_usuario', id_usuario=usuario.id_usuario) }}">Editar</a>
+                               href="{{ url_for('editar_usuario', id_usuario=usuario.id_usuario) }}">
+                                <i class="bi bi-pencil"></i> Editar
+                            </a>
+                            {# Só aparece para quem não tem vagas e não é o próprio usuário logado #}
                             {% if usuario.id_usuario != me.id_usuario and usuario.total_vagas == 0 %}
                                 <button type="button" class="button button-small button-danger"
                                         data-excluir="{{ url_for('excluir_usuario', id_usuario=usuario.id_usuario) }}"
                                         data-nome="{{ usuario.nome }}"
-                                        data-aviso="O acesso dessa pessoa ao painel será removido. Esta ação não pode ser desfeita.">Excluir</button>
+                                        data-aviso="O acesso dessa pessoa ao painel será removido. Esta ação não pode ser desfeita.">
+                                    <i class="bi bi-trash3"></i> Excluir
+                                </button>
                             {% endif %}
                         </div>
                     </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="hint">Nenhum usuário cadastrado.</td>
                 </tr>
             {% endfor %}
         </tbody>

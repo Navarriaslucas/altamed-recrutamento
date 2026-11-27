@@ -1,9 +1,17 @@
-{# Mensagens do flash. Categorias usadas: success, danger, warning e info. #}
+{# Mensagens do flash, mostradas como avisos no canto da tela.
+   Categorias usadas: success, danger, warning e info. O app.js fecha os avisos sozinho
+   depois de alguns segundos (menos os de erro, que esperam a pessoa fechar). #}
+{% set icones = {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill',
+                 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'} %}
 {% with mensagens = get_flashed_messages(with_categories=true) %}
     {% if mensagens %}
         <div class="mensagens">
             {% for tipo, mensagem in mensagens %}
-                <div class="flash {{ tipo }}" role="alert">{{ mensagem }}</div>
+                <div class="flash {{ tipo }}" role="alert">
+                    <i class="bi {{ icones.get(tipo, 'bi-info-circle-fill') }}" aria-hidden="true"></i>
+                    <span class="texto">{{ mensagem }}</span>
+                    <button type="button" class="fechar" aria-label="Fechar aviso">&times;</button>
+                </div>
             {% endfor %}
         </div>
     {% endif %}

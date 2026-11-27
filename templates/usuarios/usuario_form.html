@@ -1,4 +1,7 @@
 {% extends 'layout/base_painel.html' %}
+{# Formulário de usuário (Capítulo 14): o mesmo template serve para cadastrar e editar.
+   "dados" traz o que já está no banco (edição) ou o que a pessoa digitou (quando volta com erro).
+   As senhas nunca voltam preenchidas. #}
 
 {% block titulo_aba %}{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }} — Painel Altamed{% endblock %}
 
@@ -10,49 +13,176 @@
 {% endif %}
 
 <div class="page-head">
-    <h1>{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }}</h1>
+    <div>
+        <h1>{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }}</h1>
+        <p class="subtitulo">Campos com <span class="obrigatorio">*</span> são obrigatórios. O resto pode ficar em branco.</p>
+    </div>
+    <a class="button button-small button-ghost" href="{{ url_for('listar_usuarios') }}">
+        <i class="bi bi-arrow-left"></i> Voltar à lista
+    </a>
 </div>
 
-<form action="{{ destino }}" method="post" class="card form-estreito">
+{# Sem perfis cadastrados não dá para criar usuário (perfil_id é obrigatório) #}
+{% if not perfis %}
+    <div class="vazio">
+        Nenhum perfil cadastrado. <a class="text-link" href="{{ url_for('inserir_perfil') }}">Cadastre um perfil</a> antes.
+    </div>
+{% else %}
+<form action="{{ destino }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <div class="field">
-        <label for="nome">Nome completo</label>
-        <input id="nome" name="nome" type="text" required minlength="3" maxlength="120" value="{{ usuario.nome or '' }}">
-    </div>
+    <!-- 1) Dados de acesso -->
+    <section class="card secao-form">
+        <div class="secao-titulo">
+            <i class="bi bi-person-lock"></i>
+            <div>
+                <h2>Dados de acesso</h2>
+                <p>Quem é a pessoa e como ela entra no painel.</p>
+            </div>
+        </div>
+        <div class="secao-corpo grade">
+            <div class="field col-8">
+                <label for="nome">Nome completo <span class="obrigatorio">*</span></label>
+                <input id="nome" name="nome" type="text" required minlength="3" maxlength="255"
+                       autocomplete="name" value="{{ dados.nome or '' }}">
+            </div>
+            <div class="field col-4">
+                {# value = id_perfil (número); |string porque o formulário devolve texto #}
+                <label for="perfil_id">Perfil <span class="obrigatorio">*</span></label>
+                <select id="perfil_id" name="perfil_id" required>
+                    <option value="">Selecione...</option>
+                    {% for perfil in perfis %}
+                        <option value="{{ perfil.id_perfil }}"
+                                {% if dados.perfil_id|string == perfil.id_perfil|string %}selected{% endif %}>{{ perfil.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-    <div class="field">
-        <label for="email">E-mail corporativo</label>
-        <input id="email" name="email" type="email" required maxlength="120"
-               placeholder="nome@grupoaltamed.com.br" value="{{ usuario.email or '' }}">
-    </div>
+            <div class="field col-12">
+                <label for="email">E-mail corporativo <span class="obrigatorio">*</span></label>
+                <input id="email" name="email" type="email" required maxlength="255"
+                       placeholder="nome@grupoaltamed.com.br" autocomplete="email" value="{{ dados.email or '' }}">
+            </div>
 
-    <div class="field">
-        <label for="perfil">Perfil</label>
-        <select id="perfil" name="perfil">
-            {% for opcao in PERFIS_USUARIO %}
-                <option value="{{ opcao }}" {% if opcao == usuario.perfil %}selected{% endif %}>{{ opcao }}</option>
-            {% endfor %}
-        </select>
-    </div>
+            <div class="field col-6">
+                <label for="senha">
+                    {% if acao == 'criar' %}Senha <span class="obrigatorio">*</span>{% else %}Nova senha{% endif %}
+                </label>
+                <div class="campo-senha">
+                    <input id="senha" name="senha" type="password" minlength="8" maxlength="128"
+                           autocomplete="new-password" {% if acao == 'criar' %}required{% endif %}>
+                    <button type="button" class="mostrar-senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+                </div>
+                <span class="hint">
+                    {{ 'Mínimo de 8 caracteres, com letras e números.' if acao == 'criar' else 'Deixe em branco para manter a senha atual.' }}
+                </span>
+            </div>
+            <div class="field col-6">
+                <label for="confirmacao">Repita a senha {% if acao == 'criar' %}<span class="obrigatorio">*</span>{% endif %}</label>
+                <div class="campo-senha">
+                    <input id="confirmacao" name="confirmacao" type="password" minlength="8" maxlength="128"
+                           autocomplete="new-password" {% if acao == 'criar' %}required{% endif %}>
+                    <button type="button" class="mostrar-senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+                </div>
+            </div>
 
-    <div class="field">
-        <label for="senha">{{ 'Senha inicial' if acao == 'criar' else 'Nova senha' }}</label>
-        <input id="senha" name="senha" type="password" minlength="8" maxlength="72" autocomplete="new-password"
-               {% if acao == 'criar' %}required{% endif %}>
-        <span class="hint">
-            {{ 'Mínimo de 8 caracteres.' if acao == 'criar' else 'Deixe em branco para manter a senha atual.' }}
-        </span>
-    </div>
+            <label class="check espaco-abaixo col-12">
+                <input type="checkbox" name="ativo" value="sim" {% if dados.ativo %}checked{% endif %}>
+                <span>Usuário ativo (desmarque para bloquear o acesso sem apagar o cadastro)</span>
+            </label>
+        </div>
+    </section>
 
-    <label class="check espaco-abaixo">
-        <input type="checkbox" name="ativo" value="sim" {% if usuario.ativo %}checked{% endif %}>
-        <span>Usuário ativo</span>
-    </label>
+    <!-- 2) Dados pessoais (opcionais) -->
+    <section class="card secao-form">
+        <div class="secao-titulo">
+            <i class="bi bi-person-vcard"></i>
+            <div>
+                <h2>Dados pessoais</h2>
+                <p>Opcionais. O CPF é conferido pelo dígito verificador.</p>
+            </div>
+        </div>
+        <div class="secao-corpo grade">
+            <div class="field col-4">
+                <label for="cpf">CPF</label>
+                <input id="cpf" name="cpf" type="text" inputmode="numeric" maxlength="14" data-mascara="cpf"
+                       placeholder="000.000.000-00" value="{{ dados.cpf or '' }}">
+            </div>
+            <div class="field col-4">
+                <label for="celular">Celular</label>
+                <input id="celular" name="celular" type="tel" maxlength="20" data-mascara="celular"
+                       placeholder="(14) 99999-9999" value="{{ dados.celular or '' }}">
+            </div>
+            <div class="field col-4">
+                <label for="data_nascimento">Data de nascimento</label>
+                <input id="data_nascimento" name="data_nascimento" type="date" value="{{ dados.data_nascimento or '' }}">
+            </div>
+        </div>
+    </section>
 
-    <div class="actions">
+    <!-- 3) Endereço (opcional). O botão Buscar consulta o ViaCEP (Capítulo 14.1). -->
+    <section class="card secao-form">
+        <div class="secao-titulo">
+            <i class="bi bi-geo-alt"></i>
+            <div>
+                <h2>Endereço</h2>
+                <p>Opcional. Digite o CEP e clique em Buscar para preencher o resto.</p>
+            </div>
+        </div>
+        <div class="secao-corpo grade">
+            <div class="field col-4">
+                <label for="cep">CEP</label>
+                <div class="campo-com-botao">
+                    <input id="cep" name="cep" type="text" inputmode="numeric" maxlength="9" data-mascara="cep"
+                           placeholder="00000-000" value="{{ dados.cep or '' }}">
+                    {# type="button" para não enviar o formulário #}
+                    <button type="button" class="button button-small" onclick="buscarCep()">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                </div>
+            </div>
+            <div class="field col-8">
+                <span class="legend">&nbsp;</span>
+                <span id="avisoCep" class="hint aviso-cep" aria-live="polite"></span>
+            </div>
+
+            <div class="field col-8">
+                <label for="endereco">Endereço</label>
+                <input id="endereco" name="endereco" type="text" maxlength="255"
+                       placeholder="Rua, avenida, praça..." value="{{ dados.endereco or '' }}">
+            </div>
+            <div class="field col-4">
+                <label for="numero">Número</label>
+                <input id="numero" name="numero" type="text" maxlength="20" value="{{ dados.numero or '' }}">
+            </div>
+
+            <div class="field col-5">
+                <label for="complemento">Complemento</label>
+                <input id="complemento" name="complemento" type="text" maxlength="100"
+                       placeholder="Apto, bloco, sala..." value="{{ dados.complemento or '' }}">
+            </div>
+            <div class="field col-4">
+                <label for="cidade">Cidade</label>
+                <input id="cidade" name="cidade" type="text" maxlength="100" value="{{ dados.cidade or '' }}">
+            </div>
+            <div class="field col-3">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado">
+                    <option value="">—</option>
+                    {% for uf in ufs %}
+                        <option value="{{ uf }}" {% if dados.estado == uf %}selected{% endif %}>{{ uf }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <div class="barra-acoes">
         <a class="button button-ghost" href="{{ url_for('listar_usuarios') }}">Cancelar</a>
-        <button class="button" type="submit">{{ 'Salvar usuário' if acao == 'criar' else 'Salvar alterações' }}</button>
+        <button class="button" type="submit">
+            <i class="bi bi-check-lg"></i> {{ 'Salvar usuário' if acao == 'criar' else 'Salvar alterações' }}
+        </button>
     </div>
 </form>
+{% endif %}
 {% endblock %}

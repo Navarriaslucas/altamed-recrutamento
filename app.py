@@ -1,3 +1,21 @@
+# =============================================================================
+# Recrutamento — Grupo Altamed (Flask + MySQL)
+# =============================================================================
+# Organização deste arquivo, de cima para baixo:
+#   1. Configuração do Flask (.env, SECRET_KEY, CSRF)
+#   2. Dados fixos (perguntas do questionário e do DISC, unidades)
+#   3. Funções de apoio, login e permissão
+#   4. Páginas de erro (403, 404, 500)
+#   5. Rotas: site público, login, dashboard, vagas, candidatos, usuários e perfis
+#
+# Outros arquivos:
+#   db.py          -> conexão com o MySQL (execute_query, execute_one, execute_insert)
+#   validacoes/    -> uma validação por tabela (vaga, candidato, usuário, perfil)
+#   templates/     -> páginas HTML (Jinja), com os layouts em templates/layout
+#   static/        -> style.css, app.js e logo
+#   banco.sql      -> criação do banco e das tabelas
+# =============================================================================
+
 import json
 import math
 import os
@@ -14,7 +32,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from db import execute_insert, execute_one, execute_query
 from validacoes.validacoes_candidato import (ETAPAS, validar_dados_pessoais, validar_disc,
                                              validar_entrevista, validar_questionario)
-from validacoes.validacoes_usuario import PERFIS_USUARIO, validar_usuario
+from validacoes.validacoes_perfil import validar_perfil
+from validacoes.validacoes_usuario import (UFS, formatar_celular, formatar_cep, formatar_cpf,
+                                           validar_usuario)
 from validacoes.validacoes_vaga import validar_vaga
 
 load_dotenv()
@@ -122,8 +142,20 @@ def texto_ou_none(campo):
 
 
 def mostrar_erros(erros):
+    """Cada erro de validação vira um aviso vermelho (categoria 'danger')."""
     for erro in erros:
         flash(erro, 'danger')
+
+
+@app.template_filter('iniciais')
+def iniciais(nome):
+    """Filtro do Jinja: 'Lucas Navarrias' vira 'LN' (usado no círculo do menu e do Kanban)."""
+    partes = (nome or '').split()
+    if not partes:
+        return '?'
+    if len(partes) == 1:
+        return partes[0][0].upper()
+    return (partes[0][0] + partes[-1][0]).upper()
 
 
 # =========================================================
@@ -136,8 +168,11 @@ def usuario_logado():
         g.usuario = None
         id_usuario = session.get('id_usuario')
         if id_usuario:
+            # JOIN com perfis: o nome do perfil decide as permissões (Gerência ou não)
             g.usuario = execute_one(
-                'SELECT id_usuario, nome, email, perfil, ativo FROM usuarios WHERE id_usuario = %s',
+                'SELECT u.id_usuario, u.nome, u.email, u.ativo, p.nome AS perfil '
+                'FROM usuarios u JOIN perfis p ON p.id_perfil = u.perfil_id '
+                'WHERE u.id_usuario = %s',
                 (id_usuario,),
             )
     return g.usuario
@@ -175,7 +210,6 @@ def variaveis_dos_templates():
         'me': usuario,
         'ETAPAS': ETAPAS,
         'UNIDADES': UNIDADES,
-        'PERFIS_USUARIO': PERFIS_USUARIO,
         'ano': datetime.now().year,
     }
 
@@ -689,101 +723,157 @@ def apagar_candidato(id_candidato):
 
 
 # =========================================================
-# PAINEL: USUÁRIOS (somente Gerência)
+# PAINEL: USUÁRIOS (somente Gerência) — Capítulo 14
 # =========================================================
+# O usuário aponta para um perfil (usuarios.perfil_id -> perfis.id_perfil).
+# O <select> de perfis do formulário vem do banco, não de uma lista fixa no código.
 
 @app.route('/admin/usuarios')
 @gerencia_required
 def listar_usuarios():
+    # JOIN com perfis para mostrar o NOME do perfil, e não só o número
     usuarios = execute_query(
-        'SELECT u.id_usuario, u.nome, u.email, u.perfil, u.ativo, COUNT(v.id_vaga) AS total_vagas '
-        'FROM usuarios u LEFT JOIN vagas v ON v.usuario_id = u.id_usuario '
-        'GROUP BY u.id_usuario, u.nome, u.email, u.perfil, u.ativo '
+        'SELECT u.id_usuario, u.nome, u.email, u.ativo, u.celular, u.cidade, u.estado, '
+        'p.nome AS perfil, COUNT(v.id_vaga) AS total_vagas '
+        'FROM usuarios u '
+        'JOIN perfis p ON p.id_perfil = u.perfil_id '
+        'LEFT JOIN vagas v ON v.usuario_id = u.id_usuario '
+        'GROUP BY u.id_usuario, u.nome, u.email, u.ativo, u.celular, u.cidade, u.estado, p.nome '
         'ORDER BY u.nome',
         fetch=True,
     )
     return render_template('usuarios/usuarios_lista.html', usuarios=usuarios)
 
 
+def carregar_perfis():
+    """Perfis para o <select> do formulário de usuário."""
+    return execute_query('SELECT id_perfil, nome FROM perfis ORDER BY nome', fetch=True)
+
+
 def ler_formulario_usuario():
+    """Junta os campos do formulário num dicionário.
+    Texto com strip(); e-mail em minúsculas; senha sem strip (espaço pode fazer parte dela);
+    campo opcional em branco vira None, para ser gravado como NULL."""
+    formulario = request.form
     return {
-        'nome': request.form.get('nome', '').strip(),
-        'email': request.form.get('email', '').strip().lower(),
-        'perfil': request.form.get('perfil', ''),
-        'ativo': request.form.get('ativo') == 'sim',
+        'nome': formulario.get('nome', '').strip(),
+        'email': formulario.get('email', '').strip().lower(),
+        'senha': formulario.get('senha', ''),
+        'confirmacao': formulario.get('confirmacao', ''),
+        'perfil_id': formulario.get('perfil_id', ''),
+        'ativo': formulario.get('ativo') == 'sim',
+        'celular': formulario.get('celular', '').strip() or None,
+        'data_nascimento': formulario.get('data_nascimento', '').strip() or None,
+        'cpf': formulario.get('cpf', '').strip() or None,
+        'cep': formulario.get('cep', '').strip() or None,
+        'endereco': formulario.get('endereco', '').strip() or None,
+        'numero': formulario.get('numero', '').strip() or None,
+        'complemento': formulario.get('complemento', '').strip() or None,
+        'cidade': formulario.get('cidade', '').strip() or None,
+        'estado': formulario.get('estado', '').strip() or None,
     }
+
+
+def valores_para_gravar(dados):
+    """Os 13 campos na ordem das colunas, já formatados como ficam no banco."""
+    return (
+        dados['nome'], dados['email'], int(dados['perfil_id']), dados['ativo'],
+        formatar_celular(dados['celular']), dados['data_nascimento'], formatar_cpf(dados['cpf']),
+        formatar_cep(dados['cep']), dados['endereco'], dados['numero'], dados['complemento'],
+        dados['cidade'], dados['estado'],
+    )
+
+
+def mostrar_formulario_usuario(dados, acao, id_usuario=None):
+    # As senhas nunca voltam para a tela, nem quando o formulário tem erro
+    dados = {**dados, 'senha': '', 'confirmacao': ''}
+    return render_template('usuarios/usuario_form.html', dados=dados, perfis=carregar_perfis(),
+                           ufs=UFS, acao=acao, id_usuario=id_usuario)
 
 
 @app.route('/admin/usuarios/inserir', methods=['GET', 'POST'])
 @gerencia_required
 def inserir_usuario():
-    usuario = {'nome': '', 'email': '', 'perfil': 'Responsável', 'ativo': True}
+    if request.method == 'GET':
+        # Valores iniciais: usuário ativo e perfil Responsável já marcado
+        responsavel = execute_one("SELECT id_perfil FROM perfis WHERE nome = 'Responsável'")
+        dados = {'ativo': True, 'perfil_id': responsavel['id_perfil'] if responsavel else ''}
+        return mostrar_formulario_usuario(dados, 'criar')
 
-    if request.method == 'POST':
-        usuario = ler_formulario_usuario()
-        senha = request.form.get('senha', '')
+    dados = ler_formulario_usuario()
+    erros = validar_usuario(dados)
+    if erros:
+        mostrar_erros(erros)
+        return mostrar_formulario_usuario(dados, 'criar')
 
-        erros = validar_usuario(usuario['nome'], usuario['email'], usuario['perfil'], senha)
-        if erros:
-            mostrar_erros(erros)
-        else:
-            try:
-                execute_insert(
-                    'INSERT INTO usuarios (nome, email, senha, perfil, ativo) VALUES (%s, %s, %s, %s, %s)',
-                    (usuario['nome'], usuario['email'], generate_password_hash(senha),
-                     usuario['perfil'], usuario['ativo']),
-                )
-                flash(f'Usuário "{usuario["nome"]}" cadastrado.', 'success')
-                return redirect(url_for('listar_usuarios'))
-            except Error as erro:
-                if erro.errno == 1062:
-                    flash('Já existe um usuário com este e-mail.', 'danger')
-                else:
-                    raise
+    try:
+        novo_id = execute_insert(
+            'INSERT INTO usuarios (nome, email, perfil_id, ativo, celular, data_nascimento, cpf, '
+            'cep, endereco, numero, complemento, cidade, estado, senha) '
+            'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+            valores_para_gravar(dados) + (generate_password_hash(dados['senha']),),
+        )
+    except Error as erro:
+        # 1062 = o UNIQUE do banco barrou (e-mail ou CPF cadastrado ao mesmo tempo por outra pessoa)
+        if erro.errno == 1062:
+            flash('Já existe um usuário com este e-mail ou este CPF.', 'danger')
+            return mostrar_formulario_usuario(dados, 'criar')
+        raise
 
-    return render_template('usuarios/usuario_form.html', usuario=usuario, acao='criar', id_usuario=None)
+    flash(f'Usuário "{dados["nome"]}" cadastrado (código {novo_id}).', 'success')
+    return redirect(url_for('listar_usuarios'))
 
 
 @app.route('/admin/usuarios/<int:id_usuario>/editar', methods=['GET', 'POST'])
 @gerencia_required
 def editar_usuario(id_usuario):
     usuario = execute_one(
-        'SELECT id_usuario, nome, email, perfil, ativo FROM usuarios WHERE id_usuario = %s',
+        'SELECT id_usuario, nome, email, perfil_id, ativo, celular, data_nascimento, cpf, '
+        'cep, endereco, numero, complemento, cidade, estado '
+        'FROM usuarios WHERE id_usuario = %s',
         (id_usuario,),
     )
     if usuario is None:
         abort(404)
-    editando_a_si_mesmo = id_usuario == usuario_logado()['id_usuario']
 
-    if request.method == 'POST':
-        usuario = ler_formulario_usuario()
-        senha = request.form.get('senha', '')
+    if request.method == 'GET':
+        # O <input type="date"> espera o texto AAAA-MM-DD
+        if usuario['data_nascimento']:
+            usuario['data_nascimento'] = usuario['data_nascimento'].isoformat()
+        return mostrar_formulario_usuario(usuario, 'editar', id_usuario)
 
-        erros = validar_usuario(usuario['nome'], usuario['email'], usuario['perfil'], senha, id_usuario)
-        # Evita que a gerência tranque a si mesma fora do painel
-        if editando_a_si_mesmo and (usuario['perfil'] != 'Gerência' or not usuario['ativo']):
+    dados = ler_formulario_usuario()
+    erros = validar_usuario(dados, id_usuario)
+
+    # Evita que a Gerência tranque a si mesma fora do painel
+    if id_usuario == usuario_logado()['id_usuario'] and not erros:
+        perfil_escolhido = execute_one('SELECT nome FROM perfis WHERE id_perfil = %s', (int(dados['perfil_id']),))
+        if perfil_escolhido['nome'] != 'Gerência' or not dados['ativo']:
             erros.append('Você não pode tirar o seu próprio acesso de Gerência nem se desativar.')
 
-        if erros:
-            mostrar_erros(erros)
-        else:
-            try:
-                execute_query(
-                    'UPDATE usuarios SET nome = %s, email = %s, perfil = %s, ativo = %s WHERE id_usuario = %s',
-                    (usuario['nome'], usuario['email'], usuario['perfil'], usuario['ativo'], id_usuario),
-                )
-                if senha:
-                    execute_query('UPDATE usuarios SET senha = %s WHERE id_usuario = %s',
-                                  (generate_password_hash(senha), id_usuario))
-                flash(f'Usuário "{usuario["nome"]}" atualizado.', 'success')
-                return redirect(url_for('listar_usuarios'))
-            except Error as erro:
-                if erro.errno == 1062:
-                    flash('Já existe um usuário com este e-mail.', 'danger')
-                else:
-                    raise
+    if erros:
+        mostrar_erros(erros)
+        return mostrar_formulario_usuario(dados, 'editar', id_usuario)
 
-    return render_template('usuarios/usuario_form.html', usuario=usuario, acao='editar', id_usuario=id_usuario)
+    try:
+        execute_query(
+            'UPDATE usuarios SET nome = %s, email = %s, perfil_id = %s, ativo = %s, celular = %s, '
+            'data_nascimento = %s, cpf = %s, cep = %s, endereco = %s, numero = %s, complemento = %s, '
+            'cidade = %s, estado = %s WHERE id_usuario = %s',
+            valores_para_gravar(dados) + (id_usuario,),
+        )
+        # Senha em branco na edição = mantém a senha atual
+        if dados['senha']:
+            execute_query('UPDATE usuarios SET senha = %s WHERE id_usuario = %s',
+                          (generate_password_hash(dados['senha']), id_usuario))
+    except Error as erro:
+        if erro.errno == 1062:
+            flash('Já existe um usuário com este e-mail ou este CPF.', 'danger')
+            return mostrar_formulario_usuario(dados, 'editar', id_usuario)
+        raise
+
+    flash(f'Usuário "{dados["nome"]}" atualizado.', 'success')
+    return redirect(url_for('listar_usuarios'))
 
 
 @app.route('/admin/usuarios/<int:id_usuario>/excluir', methods=['POST'])
@@ -812,6 +902,116 @@ def excluir_usuario(id_usuario):
         else:
             raise
     return redirect(url_for('listar_usuarios'))
+
+
+# =========================================================
+# PAINEL: PERFIS (somente Gerência) — Capítulos 12 e 13
+# =========================================================
+# Gerência e Responsável são perfis do sistema (sistema = 1): o código usa o nome deles
+# para dar permissão, então não podem ser renomeados nem excluídos.
+# Perfis novos (ex.: "Recrutador RH") funcionam como Responsável.
+
+@app.route('/admin/perfis')
+@gerencia_required
+def listar_perfis():
+    perfis = execute_query(
+        'SELECT p.id_perfil, p.nome, p.descricao, p.sistema, COUNT(u.id_usuario) AS total_usuarios '
+        'FROM perfis p LEFT JOIN usuarios u ON u.perfil_id = p.id_perfil '
+        'GROUP BY p.id_perfil, p.nome, p.descricao, p.sistema '
+        'ORDER BY p.nome',
+        fetch=True,
+    )
+    return render_template('perfis/perfis_lista.html', perfis=perfis)
+
+
+@app.route('/admin/perfis/inserir', methods=['GET', 'POST'])
+@gerencia_required
+def inserir_perfil():
+    nome = ''
+    descricao = ''
+
+    if request.method == 'POST':
+        nome = request.form.get('nome', '').strip()
+        descricao = request.form.get('descricao', '').strip() or None
+
+        erros = validar_perfil(nome, descricao)
+        if erros:
+            mostrar_erros(erros)
+        else:
+            try:
+                novo_id = execute_insert('INSERT INTO perfis (nome, descricao) VALUES (%s, %s)', (nome, descricao))
+                flash(f'Perfil "{nome}" cadastrado (código {novo_id}).', 'success')
+                return redirect(url_for('listar_perfis'))
+            except Error as erro:
+                if erro.errno == 1062:
+                    flash('Já existe um perfil com este nome.', 'danger')
+                else:
+                    raise
+
+    return render_template('perfis/perfil_form.html', acao='criar', id_perfil=None,
+                           nome=nome, descricao=descricao, sistema=False)
+
+
+@app.route('/admin/perfis/<int:id_perfil>/editar', methods=['GET', 'POST'])
+@gerencia_required
+def editar_perfil(id_perfil):
+    perfil = execute_one('SELECT id_perfil, nome, descricao, sistema FROM perfis WHERE id_perfil = %s', (id_perfil,))
+    if perfil is None:
+        abort(404)
+
+    nome = perfil['nome']
+    descricao = perfil['descricao']
+
+    if request.method == 'POST':
+        # Perfil do sistema mantém o nome; só a descrição pode mudar
+        nome = perfil['nome'] if perfil['sistema'] else request.form.get('nome', '').strip()
+        descricao = request.form.get('descricao', '').strip() or None
+
+        erros = validar_perfil(nome, descricao, id_perfil)
+        if erros:
+            mostrar_erros(erros)
+        else:
+            try:
+                execute_query('UPDATE perfis SET nome = %s, descricao = %s WHERE id_perfil = %s',
+                              (nome, descricao, id_perfil))
+                flash(f'Perfil "{nome}" atualizado.', 'success')
+                return redirect(url_for('listar_perfis'))
+            except Error as erro:
+                if erro.errno == 1062:
+                    flash('Já existe um perfil com este nome.', 'danger')
+                else:
+                    raise
+
+    return render_template('perfis/perfil_form.html', acao='editar', id_perfil=id_perfil,
+                           nome=nome, descricao=descricao, sistema=perfil['sistema'])
+
+
+@app.route('/admin/perfis/<int:id_perfil>/excluir', methods=['POST'])
+@gerencia_required
+def excluir_perfil(id_perfil):
+    perfil = execute_one('SELECT id_perfil, nome, sistema FROM perfis WHERE id_perfil = %s', (id_perfil,))
+    if perfil is None:
+        abort(404)
+
+    if perfil['sistema']:
+        flash(f'O perfil "{perfil["nome"]}" é usado pelo sistema e não pode ser excluído.', 'danger')
+        return redirect(url_for('listar_perfis'))
+
+    # Contagem antes (mensagem amigável) + ON DELETE RESTRICT do banco (garantia final)
+    linha = execute_one('SELECT COUNT(*) AS total FROM usuarios WHERE perfil_id = %s', (id_perfil,))
+    if linha['total'] > 0:
+        flash(f'O perfil "{perfil["nome"]}" está em uso por {linha["total"]} usuário(s) e não pode ser excluído.', 'danger')
+        return redirect(url_for('listar_perfis'))
+
+    try:
+        execute_query('DELETE FROM perfis WHERE id_perfil = %s', (id_perfil,))
+        flash(f'Perfil "{perfil["nome"]}" excluído.', 'success')
+    except Error as erro:
+        if erro.errno == 1451:
+            flash('O perfil passou a ser usado por algum usuário e não pode ser excluído.', 'danger')
+        else:
+            raise
+    return redirect(url_for('listar_perfis'))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,49 @@
+{% extends 'layout/base_painel.html' %}
+{# Formulário de perfil: o mesmo template serve para cadastrar (acao='criar') e editar.
+   Perfil do sistema (Gerência e Responsável) não pode mudar de nome: o campo fica travado. #}
+
+{% block titulo_aba %}{{ 'Novo perfil' if acao == 'criar' else 'Editar perfil' }} — Painel Altamed{% endblock %}
+
+{% block conteudo %}
+{% if acao == 'criar' %}
+    {% set destino = url_for('inserir_perfil') %}
+{% else %}
+    {% set destino = url_for('editar_perfil', id_perfil=id_perfil) %}
+{% endif %}
+
+<div class="page-head">
+    <div>
+        <h1>{{ 'Novo perfil' if acao == 'criar' else 'Editar perfil' }}</h1>
+        <p class="subtitulo">O nome aparece no cadastro de usuários.</p>
+    </div>
+    <a class="button button-small button-ghost" href="{{ url_for('listar_perfis') }}">
+        <i class="bi bi-arrow-left"></i> Voltar à lista
+    </a>
+</div>
+
+<form action="{{ destino }}" method="post" class="card form-estreito">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+        <label for="nome">Nome do perfil <span class="obrigatorio">*</span></label>
+        <input id="nome" name="nome" type="text" required minlength="3" maxlength="100"
+               value="{{ nome or '' }}" {% if sistema %}disabled{% endif %}>
+        {% if sistema %}
+            <span class="hint">Perfil usado pelo sistema: o nome não pode ser alterado.</span>
+        {% endif %}
+    </div>
+
+    <div class="field">
+        <label for="descricao">Descrição</label>
+        <input id="descricao" name="descricao" type="text" maxlength="255" value="{{ descricao or '' }}">
+        <span class="hint">Opcional. Até 255 caracteres.</span>
+    </div>
+
+    <div class="actions">
+        <a class="button button-ghost" href="{{ url_for('listar_perfis') }}">Cancelar</a>
+        <button class="button" type="submit">
+            <i class="bi bi-check-lg"></i> {{ 'Salvar perfil' if acao == 'criar' else 'Salvar alterações' }}
+        </button>
+    </div>
+</form>
+{% endblock %}

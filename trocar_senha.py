@@ -3,6 +3,7 @@ from getpass import getpass
 from werkzeug.security import generate_password_hash
 
 from db import execute_one, execute_query
+from validacoes.validacoes_usuario import validar_senha
 
 # Troca a senha de um usuário do painel (por exemplo, quando alguém esquece a senha).
 # Rode com o venv ativo:
@@ -16,13 +17,13 @@ usuario = execute_one('SELECT id_usuario, nome FROM usuarios WHERE email = %s', 
 if usuario is None:
     print('Não existe usuário com esse e-mail.')
 else:
-    senha = getpass('Nova senha (mínimo 8 caracteres): ')
+    senha = getpass('Nova senha (mínimo 8 caracteres, com letras e números): ')
     confirmacao = getpass('Repita a nova senha: ')
 
-    if len(senha) < 8:
-        print('A senha precisa ter pelo menos 8 caracteres. Nada foi alterado.')
-    elif senha != confirmacao:
-        print('As senhas não são iguais. Nada foi alterado.')
+    # Mesmas regras do formulário do painel (validacoes/validacoes_usuario.py)
+    erro = validar_senha(senha, confirmacao)
+    if erro:
+        print(erro, 'Nada foi alterado.')
     else:
         execute_query(
             'UPDATE usuarios SET senha = %s WHERE id_usuario = %s',

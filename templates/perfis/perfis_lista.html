@@ -1,0 +1,62 @@
+{% extends 'layout/base_painel.html' %}
+{# Lista de perfis (Capítulos 12 e 13). A coluna "Usuários" vem do LEFT JOIN com usuarios. #}
+
+{% block titulo_aba %}Perfis — Painel Altamed{% endblock %}
+
+{% block conteudo %}
+<div class="page-head">
+    <div>
+        <h1>Perfis</h1>
+        <p class="subtitulo">Tipos de acesso ao painel. Perfis novos funcionam como "Responsável".</p>
+    </div>
+    <a class="button button-small" href="{{ url_for('inserir_perfil') }}">
+        <i class="bi bi-plus-lg"></i> Novo perfil
+    </a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Perfil</th>
+                <th>Descrição</th>
+                <th>Usuários</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for perfil in perfis %}
+                <tr>
+                    <td>
+                        <strong>{{ perfil.nome }}</strong>
+                        {% if perfil.sistema %}<span class="badge sistema">Sistema</span>{% endif %}
+                    </td>
+                    <td>{{ perfil.descricao or '—' }}</td>
+                    <td>{{ perfil.total_usuarios }}</td>
+                    <td>
+                        <div class="actions">
+                            <a class="button button-small button-ghost"
+                               href="{{ url_for('editar_perfil', id_perfil=perfil.id_perfil) }}">
+                                <i class="bi bi-pencil"></i> Editar
+                            </a>
+                            {# Perfil do sistema ou em uso não pode ser excluído #}
+                            {% if not perfil.sistema and perfil.total_usuarios == 0 %}
+                                <button type="button" class="button button-small button-danger"
+                                        data-excluir="{{ url_for('excluir_perfil', id_perfil=perfil.id_perfil) }}"
+                                        data-nome="{{ perfil.nome }}"
+                                        data-aviso="Esta ação não pode ser desfeita.">
+                                    <i class="bi bi-trash3"></i> Excluir
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4" class="hint">Nenhum perfil cadastrado.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

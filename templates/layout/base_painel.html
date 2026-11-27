@@ -1,12 +1,16 @@
 {% extends 'layout/base.html' %}
-{# Layout do painel administrativo: menu lateral #}
+{# Layout do painel administrativo: menu lateral à esquerda e conteúdo à direita.
+   O item do menu fica destacado (classe "ativo") conforme a rota atual (request.endpoint). #}
 
 {% block titulo_aba %}Painel — Grupo Altamed{% endblock %}
 
 {% block corpo %}
+<!-- Barra que aparece só no celular, com o botão que abre o menu -->
 <div class="admin-top">
     <strong>Painel Altamed</strong>
-    <button data-toggle="#sidebar" aria-controls="sidebar" aria-expanded="false">Menu</button>
+    <button data-toggle="#sidebar" aria-controls="sidebar" aria-expanded="false">
+        <i class="bi bi-list"></i> Menu
+    </button>
 </div>
 
 <div class="admin">
@@ -15,29 +19,48 @@
             <img src="{{ url_for('static', filename='logo.png') }}" alt="Grupo Altamed">
         </a>
 
+        <span class="menu-titulo">Recrutamento</span>
         <a href="{{ url_for('dashboard') }}"
-           class="{{ 'ativo' if request.endpoint == 'dashboard' }}">Dashboard</a>
+           class="{{ 'ativo' if request.endpoint == 'dashboard' }}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
         <a href="{{ url_for('listar_vagas') }}"
            class="{{ 'ativo' if request.endpoint in ['listar_vagas', 'inserir_vaga', 'editar_vaga', 'kanban'] }}">
-            {{ 'Vagas' if me.perfil == 'Gerência' else 'Minhas vagas' }}
+            <i class="bi bi-briefcase"></i> {{ 'Vagas' if me.perfil == 'Gerência' else 'Minhas vagas' }}
         </a>
         <a href="{{ url_for('listar_candidatos') }}"
-           class="{{ 'ativo' if request.endpoint in ['listar_candidatos', 'ver_candidato'] }}">Candidatos</a>
+           class="{{ 'ativo' if request.endpoint in ['listar_candidatos', 'ver_candidato'] }}">
+            <i class="bi bi-person-lines-fill"></i> Candidatos
+        </a>
         <a href="{{ url_for('lixeira_candidatos') }}"
-           class="{{ 'ativo' if request.endpoint == 'lixeira_candidatos' }}">Lixeira</a>
+           class="{{ 'ativo' if request.endpoint == 'lixeira_candidatos' }}">
+            <i class="bi bi-trash3"></i> Lixeira
+        </a>
 
+        {# Usuários e perfis: só a Gerência vê #}
         {% if me.perfil == 'Gerência' %}
+            <span class="menu-titulo">Administração</span>
             <a href="{{ url_for('listar_usuarios') }}"
-               class="{{ 'ativo' if request.endpoint in ['listar_usuarios', 'inserir_usuario', 'editar_usuario'] }}">Usuários</a>
+               class="{{ 'ativo' if request.endpoint in ['listar_usuarios', 'inserir_usuario', 'editar_usuario'] }}">
+                <i class="bi bi-people"></i> Usuários
+            </a>
+            <a href="{{ url_for('listar_perfis') }}"
+               class="{{ 'ativo' if request.endpoint in ['listar_perfis', 'inserir_perfil', 'editar_perfil'] }}">
+                <i class="bi bi-shield-check"></i> Perfis
+            </a>
         {% endif %}
 
-        <a href="{{ url_for('index') }}" target="_blank" rel="noopener">Ver site público</a>
+        <a href="{{ url_for('index') }}" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right"></i> Ver site público
+        </a>
 
+        <!-- Quem está logado e o botão de sair (POST, com token CSRF) -->
         <div class="who">
-            {{ me.nome }}<br>{{ me.perfil }}
+            <span class="avatar" aria-hidden="true">{{ me.nome|iniciais }}</span>
+            <span class="quem">{{ me.nome }}<br><small>{{ me.perfil }}</small></span>
             <form method="post" action="{{ url_for('logout') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="link" type="submit">Sair</button>
+                <button class="link" type="submit"><i class="bi bi-box-arrow-right"></i> Sair</button>
             </form>
         </div>
     </aside>
@@ -48,5 +71,6 @@
     </main>
 </div>
 
+{# Janela de confirmação usada pelos botões "Excluir" de todas as páginas do painel #}
 {% include '_modal_excluir.html' %}
 {% endblock %}
