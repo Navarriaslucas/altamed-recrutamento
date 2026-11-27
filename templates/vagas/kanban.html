@@ -10,7 +10,9 @@
 <div class="page-head">
     <div>
         <h1>{{ vaga.titulo }} <span class="badge {{ vaga.status }}">{{ vaga.status|capitalize }}</span></h1>
-        <p class="subtitulo">Arraste os cartões entre as colunas para mudar a etapa. Clique no nome para abrir o perfil.</p>
+        <p class="subtitulo">
+            Arraste os cartões entre as colunas para mudar a etapa. Clique no nome para abrir o perfil.
+        </p>
     </div>
     <a class="button button-small button-ghost" href="{{ url_for('editar_vaga', id_vaga=vaga.id_vaga) }}">
         <i class="bi bi-pencil"></i> Editar vaga
@@ -27,10 +29,16 @@
                          data-url="{{ url_for('mover_candidato', id_candidato=candidato.id_candidato) }}">
                         <span class="avatar pequeno" aria-hidden="true">{{ candidato.nome|iniciais }}</span>
                         <div class="info">
-                            <a href="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}"><strong>{{ candidato.nome }}</strong></a>
+                            <a href="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}">
+                                <strong>{{ candidato.nome }}</strong>
+                            </a>
                             <small>{{ candidato.email }}</small><br>
                             <small>
-                                {% if candidato.entrevistado %}<i class="bi bi-check2-circle"></i> Entrevistado{% else %}Sem entrevista{% endif %}
+                                {% if candidato.entrevistado %}
+                                    <i class="bi bi-check2-circle"></i> Entrevistado
+                                {% else %}
+                                    Sem entrevista
+                                {% endif %}
                                 {% if candidato.disc_dominante %} · DISC: {{ candidato.disc_dominante }}{% endif %}
                             </small>
                         </div>

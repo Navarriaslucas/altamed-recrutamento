@@ -1,28 +1,40 @@
 {% extends 'layout/base_painel.html' %}
+{# Ficha do candidato: contato e formulário da entrevista (esquerda), perfil DISC (direita)
+   e, embaixo, as respostas do questionário de cultura. #}
 
 {% block titulo_aba %}{{ candidato.nome }} — Painel Altamed{% endblock %}
 
 {% block conteudo %}
-<p class="crumbs"><a href="{{ url_for('kanban', id_vaga=candidato.vaga_id) }}">← {{ candidato.vaga_titulo }}</a></p>
+<p class="crumbs">
+    <a href="{{ url_for('kanban', id_vaga=candidato.vaga_id) }}">
+        <i class="bi bi-arrow-left"></i> {{ candidato.vaga_titulo }}
+    </a>
+</p>
 
 <div class="page-head">
-    <h1>{{ candidato.nome }} <span class="badge etapa-{{ candidato.etapa|lower }}">{{ candidato.etapa }}</span></h1>
+    <h1>
+        {{ candidato.nome }}
+        <span class="badge etapa-{{ candidato.etapa|lower }}">{{ candidato.etapa }}</span>
+    </h1>
     <button type="button" class="button button-small button-ghost"
             data-excluir="{{ url_for('excluir_candidato', id_candidato=candidato.id_candidato) }}"
             data-nome="{{ candidato.nome }}"
-            data-aviso="O candidato vai para a lixeira e pode ser restaurado depois."><i class="bi bi-trash3"></i> Mover para a lixeira</button>
+            data-aviso="O candidato vai para a lixeira e pode ser restaurado depois.">
+        <i class="bi bi-trash3"></i> Mover para a lixeira
+    </button>
 </div>
 
 <div class="two">
+    <!-- Contato e entrevista -->
     <section class="card">
-        <h2 class="titulo-card">Contato</h2>
+        <h2 class="titulo-card"><i class="bi bi-telephone"></i> Contato</h2>
         <p>{{ candidato.telefone }}<br>{{ candidato.email }}</p>
         <p class="hint">
             Candidatura em {{ candidato.criado_em.strftime('%d/%m/%Y %H:%M') }} ·
             LGPD aceita em {{ candidato.lgpd_em.strftime('%d/%m/%Y') }}
         </p>
 
-        <h2 class="titulo-card espaco-acima">Entrevista</h2>
+        <h2 class="titulo-card espaco-acima"><i class="bi bi-chat-square-text"></i> Entrevista</h2>
         <form action="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -33,28 +45,38 @@
                     <option value="sim" {% if candidato.entrevistado %}selected{% endif %}>Sim</option>
                 </select>
             </div>
+
             <div class="field">
                 <label for="data_entrevista">Data da entrevista</label>
-                <input id="data_entrevista" name="data_entrevista" type="date" value="{{ candidato.data_entrevista or '' }}">
+                <input id="data_entrevista" name="data_entrevista" type="date"
+                       value="{{ candidato.data_entrevista or '' }}">
             </div>
+
             <div class="field">
                 <label for="etapa">Etapa</label>
                 <select id="etapa" name="etapa">
                     {% for etapa in ETAPAS %}
-                        <option value="{{ etapa }}" {% if etapa == candidato.etapa %}selected{% endif %}>{{ etapa }}</option>
+                        <option value="{{ etapa }}" {% if etapa == candidato.etapa %}selected{% endif %}>
+                            {{ etapa }}
+                        </option>
                     {% endfor %}
                 </select>
             </div>
+
             <div class="field">
                 <label for="parecer">Parecer do entrevistador</label>
                 <textarea id="parecer" name="parecer" maxlength="5000">{{ candidato.parecer or '' }}</textarea>
             </div>
-            <button class="button" type="submit"><i class="bi bi-check-lg"></i> Salvar perfil</button>
+
+            <button class="button" type="submit">
+                <i class="bi bi-check-lg"></i> Salvar perfil
+            </button>
         </form>
     </section>
 
+    <!-- Perfil DISC: barras proporcionais ao maior total e a ficha do fator dominante -->
     <section class="card">
-        <h2 class="titulo-card">Perfil DISC</h2>
+        <h2 class="titulo-card"><i class="bi bi-pie-chart"></i> Perfil DISC</h2>
         {% if candidato.disc_totais %}
             {% set totais = candidato.disc_totais %}
             {% set maior = totais.values()|max %}
@@ -69,18 +91,26 @@
             </div>
 
             {% set dominante = candidato.disc_dominante %}
-            <p><strong>Fator dominante: {{ PERFIS[dominante] }}.</strong> {{ DISC.fichas[dominante]['Frase'][0] }}.</p>
-            <p class="hint">{{ DISC.fichas[dominante]['Características Gerais'][0] }}</p>
+            {% set ficha = DISC.fichas[dominante] %}
+            <p>
+                <strong>Fator dominante: {{ PERFIS[dominante] }}.</strong>
+                {{ ficha['Frase'][0] }}.
+            </p>
+            <p class="hint">{{ ficha['Características Gerais'][0] }}</p>
+
             <details>
                 <summary><strong>Forças e pontos de atenção</strong></summary>
                 <ul>
-                    {% for chave, linhas in DISC.fichas[dominante].items() if chave.startswith('Vantagens') or chave.startswith('Desvantagens') %}
-                        {% for linha in linhas %}
-                            <li>{{ linha }}</li>
-                        {% endfor %}
+                    {% for chave, linhas in ficha.items() %}
+                        {% if chave.startswith('Vantagens') or chave.startswith('Desvantagens') %}
+                            {% for linha in linhas %}
+                                <li>{{ linha }}</li>
+                            {% endfor %}
+                        {% endif %}
                     {% endfor %}
                 </ul>
             </details>
+
             <p class="hint">Resultado indicativo: use como apoio à entrevista, não como critério único.</p>
         {% else %}
             <p class="hint">Este candidato não fez o teste DISC.</p>
@@ -88,8 +118,9 @@
     </section>
 </div>
 
+<!-- Respostas do questionário de cultura -->
 <section class="card espaco-acima">
-    <h2 class="titulo-card">Respostas do questionário de cultura</h2>
+    <h2 class="titulo-card"><i class="bi bi-list-check"></i> Respostas do questionário de cultura</h2>
     <dl class="qa">
         {% for pergunta, resposta in candidato.lista_respostas %}
             <dt>{{ pergunta }}</dt>

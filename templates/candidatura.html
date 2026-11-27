@@ -1,4 +1,6 @@
 {% extends 'layout/base_site.html' %}
+{# Formulário de candidatura: dados pessoais, questionário de cultura, teste DISC e LGPD.
+   Quando volta com erro, "form" traz o que a pessoa já tinha preenchido. #}
 
 {% block titulo_aba %}Candidatura — {{ vaga.titulo }}{% endblock %}
 
@@ -53,8 +55,15 @@
 
             <fieldset class="fieldset">
                 <legend>Teste de perfil (DISC)</legend>
-                <p>Em cada pergunta, marque <strong>uma</strong> opção na coluna <strong>Mais</strong> (a que mais combina com você) e <strong>uma</strong> na coluna <strong>Menos</strong> (a que menos combina).</p>
-                <p class="hint">Não pense demais: o primeiro pensamento costuma ser o mais sincero. Não há respostas certas ou erradas.</p>
+                <p>
+                    Em cada pergunta, marque <strong>uma</strong> opção na coluna <strong>Mais</strong>
+                    (a que mais combina com você) e <strong>uma</strong> na coluna <strong>Menos</strong>
+                    (a que menos combina).
+                </p>
+                <p class="hint">
+                    Não pense demais: o primeiro pensamento costuma ser o mais sincero.
+                    Não há respostas certas ou erradas.
+                </p>
 
                 <div class="progress" aria-hidden="true"><i id="disc-prog"></i></div>
                 <p class="hint">Perguntas completas: <span id="disc-count">0 de {{ disc|length }}</span></p>
@@ -85,7 +94,11 @@
             <div class="field">
                 <label class="check">
                     <input type="checkbox" name="lgpd" value="sim" required {% if form.get('lgpd') %}checked{% endif %}>
-                    <span>Li e aceito a <a class="text-link" href="{{ url_for('privacidade') }}" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o Grupo Altamed a tratar meus dados para este processo seletivo, conforme a LGPD.</span>
+                    <span>
+                        Li e aceito a
+                        <a class="text-link" href="{{ url_for('privacidade') }}" target="_blank" rel="noopener">Política de Privacidade</a>
+                        e autorizo o Grupo Altamed a tratar meus dados para este processo seletivo, conforme a LGPD.
+                    </span>
                 </label>
             </div>
 

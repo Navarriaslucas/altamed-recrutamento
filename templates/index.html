@@ -1,12 +1,18 @@
 {% extends 'layout/base_site.html' %}
+{# Página inicial do site: apresentação, quem somos, mural de vagas abertas e o processo seletivo. #}
 
 {% block conteudo %}
 <section class="hero" aria-labelledby="hero-title">
     <div class="container">
         <div class="hero-copy">
             <p class="eyebrow"><span></span> Trabalhe conosco</p>
-            <h1 id="hero-title">Grupo Altamed. Construa carreira cuidando de quem faz as empresas <em>acontecerem.</em></h1>
-            <p>Há mais de 22 anos unimos medicina ocupacional, engenharia de segurança e gestão de SST. Conheça as vagas abertas e candidate-se em poucos minutos.</p>
+            <h1 id="hero-title">
+                Grupo Altamed. Construa carreira cuidando de quem faz as empresas <em>acontecerem.</em>
+            </h1>
+            <p>
+                Há mais de 22 anos unimos medicina ocupacional, engenharia de segurança e gestão de SST.
+                Conheça as vagas abertas e candidate-se em poucos minutos.
+            </p>
 
             <div class="hero-specs">
                 <div><small>Cultura</small><strong>Compromisso com a vida</strong></div>
@@ -30,7 +36,10 @@
         <div>
             <p class="eyebrow"><span></span> Quem somos</p>
             <h2>Uma equipe de SST que cuida de pessoas e de empresas.</h2>
-            <p>O Grupo Altamed é referência em Saúde Ocupacional, Segurança do Trabalho e Gestão de SST. Nosso sistema de gestão é <strong>100% online e integrado ao eSocial</strong>.</p>
+            <p>
+                O Grupo Altamed é referência em Saúde Ocupacional, Segurança do Trabalho e Gestão de SST.
+                Nosso sistema de gestão é <strong>100% online e integrado ao eSocial</strong>.
+            </p>
             <div class="unit-list">
                 {% for cidade, telefone in UNIDADES %}
                     <span>{{ cidade }}</span>
@@ -74,7 +83,9 @@
                 {% endfor %}
             </div>
         {% else %}
-            <div class="vazio">No momento não há vagas abertas. Volte em breve: novas oportunidades são publicadas aqui.</div>
+            <div class="vazio">
+                No momento não há vagas abertas. Volte em breve: novas oportunidades são publicadas aqui.
+            </div>
         {% endif %}
     </div>
 </section>
@@ -88,11 +99,17 @@
         <div class="purpose-grid">
             <article class="card purpose-card featured">
                 <h3>Missão</h3>
-                <p>Promover ambientes de trabalho mais seguros, saudáveis e produtivos por meio de soluções integradas em SST.</p>
+                <p>
+                    Promover ambientes de trabalho mais seguros, saudáveis e produtivos
+                    por meio de soluções integradas em SST.
+                </p>
             </article>
             <article class="card purpose-card">
                 <h3>Visão</h3>
-                <p>Ser referência nacional em Saúde Ocupacional e Segurança do Trabalho, reconhecida por inovação e qualidade.</p>
+                <p>
+                    Ser referência nacional em Saúde Ocupacional e Segurança do Trabalho,
+                    reconhecida por inovação e qualidade.
+                </p>
             </article>
             <article class="card purpose-card">
                 <h3>Valores</h3>

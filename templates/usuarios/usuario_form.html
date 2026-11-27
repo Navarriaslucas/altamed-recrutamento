@@ -3,7 +3,9 @@
    "dados" traz o que já está no banco (edição) ou o que a pessoa digitou (quando volta com erro).
    As senhas nunca voltam preenchidas. #}
 
-{% block titulo_aba %}{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }} — Painel Altamed{% endblock %}
+{% block titulo_aba %}
+    {{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }} — Painel Altamed
+{% endblock %}
 
 {% block conteudo %}
 {% if acao == 'criar' %}
@@ -15,7 +17,9 @@
 <div class="page-head">
     <div>
         <h1>{{ 'Cadastrar usuário' if acao == 'criar' else 'Editar usuário' }}</h1>
-        <p class="subtitulo">Campos com <span class="obrigatorio">*</span> são obrigatórios. O resto pode ficar em branco.</p>
+        <p class="subtitulo">
+            Campos com <span class="obrigatorio">*</span> são obrigatórios. O resto pode ficar em branco.
+        </p>
     </div>
     <a class="button button-small button-ghost" href="{{ url_for('listar_usuarios') }}">
         <i class="bi bi-arrow-left"></i> Voltar à lista
@@ -25,7 +29,8 @@
 {# Sem perfis cadastrados não dá para criar usuário (perfil_id é obrigatório) #}
 {% if not perfis %}
     <div class="vazio">
-        Nenhum perfil cadastrado. <a class="text-link" href="{{ url_for('inserir_perfil') }}">Cadastre um perfil</a> antes.
+        Nenhum perfil cadastrado.
+        <a class="text-link" href="{{ url_for('inserir_perfil') }}">Cadastre um perfil</a> antes.
     </div>
 {% else %}
 <form action="{{ destino }}" method="post">
@@ -53,7 +58,9 @@
                     <option value="">Selecione...</option>
                     {% for perfil in perfis %}
                         <option value="{{ perfil.id_perfil }}"
-                                {% if dados.perfil_id|string == perfil.id_perfil|string %}selected{% endif %}>{{ perfil.nome }}</option>
+                                {% if dados.perfil_id|string == perfil.id_perfil|string %}selected{% endif %}>
+                            {{ perfil.nome }}
+                        </option>
                     {% endfor %}
                 </select>
             </div>
@@ -71,14 +78,22 @@
                 <div class="campo-senha">
                     <input id="senha" name="senha" type="password" minlength="8" maxlength="128"
                            autocomplete="new-password" {% if acao == 'criar' %}required{% endif %}>
-                    <button type="button" class="mostrar-senha" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+                    <button type="button" class="mostrar-senha" aria-label="Mostrar senha">
+                        <i class="bi bi-eye"></i>
+                    </button>
                 </div>
                 <span class="hint">
-                    {{ 'Mínimo de 8 caracteres, com letras e números.' if acao == 'criar' else 'Deixe em branco para manter a senha atual.' }}
+                    {% if acao == 'criar' %}
+                        Mínimo de 8 caracteres, com letras e números.
+                    {% else %}
+                        Deixe em branco para manter a senha atual.
+                    {% endif %}
                 </span>
             </div>
             <div class="field col-6">
-                <label for="confirmacao">Repita a senha {% if acao == 'criar' %}<span class="obrigatorio">*</span>{% endif %}</label>
+                <label for="confirmacao">
+                    Repita a senha {% if acao == 'criar' %}<span class="obrigatorio">*</span>{% endif %}
+                </label>
                 <div class="campo-senha">
                     <input id="confirmacao" name="confirmacao" type="password" minlength="8" maxlength="128"
                            autocomplete="new-password" {% if acao == 'criar' %}required{% endif %}>
@@ -115,7 +130,8 @@
             </div>
             <div class="field col-4">
                 <label for="data_nascimento">Data de nascimento</label>
-                <input id="data_nascimento" name="data_nascimento" type="date" value="{{ dados.data_nascimento or '' }}">
+                <input id="data_nascimento" name="data_nascimento" type="date"
+                       value="{{ dados.data_nascimento or '' }}">
             </div>
         </div>
     </section>

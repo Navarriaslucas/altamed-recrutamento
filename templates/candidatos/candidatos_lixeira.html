@@ -1,14 +1,24 @@
 {% extends 'layout/base_painel.html' %}
+{# Lixeira de candidatos (Capítulo 13.1, exclusão lógica).
+   Restaurar só limpa o deletado_em; "Apagar de vez" faz o DELETE (pedido de exclusão da LGPD). #}
 
 {% block titulo_aba %}Lixeira — Painel Altamed{% endblock %}
 
 {% block conteudo %}
-<p class="crumbs"><a href="{{ url_for('listar_candidatos') }}">← Candidatos</a></p>
+<p class="crumbs">
+    <a href="{{ url_for('listar_candidatos') }}"><i class="bi bi-arrow-left"></i> Candidatos</a>
+</p>
 
 <div class="page-head">
-    <h1>Lixeira de candidatos</h1>
+    <div>
+        <h1>Lixeira de candidatos</h1>
+        <p class="subtitulo">
+            Candidatos na lixeira não aparecem no Kanban nem nos números do painel.
+            Restaure para voltar ao processo, ou apague de vez quando o candidato
+            pedir a exclusão dos dados (LGPD).
+        </p>
+    </div>
 </div>
-<p class="hint">Candidatos na lixeira não aparecem no Kanban nem nos números do painel. Restaure para voltar ao processo, ou apague de vez quando o candidato pedir a exclusão dos dados (LGPD).</p>
 
 <div class="table-wrap">
     <table>
@@ -31,14 +41,22 @@
                     <td>{{ candidato.deletado_em.strftime('%d/%m/%Y %H:%M') }}</td>
                     <td>
                         <div class="actions">
-                            <form method="post" action="{{ url_for('restaurar_candidato', id_candidato=candidato.id_candidato) }}">
+                            <!-- Restaurar: POST direto, sem janela de confirmação -->
+                            <form method="post"
+                                  action="{{ url_for('restaurar_candidato', id_candidato=candidato.id_candidato) }}">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="button button-small button-ghost" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button>
+                                <button class="button button-small button-ghost" type="submit">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Restaurar
+                                </button>
                             </form>
+
+                            <!-- Apagar de vez: abre a janela de confirmação (_modal_excluir.html) -->
                             <button type="button" class="button button-small button-danger"
                                     data-excluir="{{ url_for('apagar_candidato', id_candidato=candidato.id_candidato) }}"
                                     data-nome="{{ candidato.nome }}"
-                                    data-aviso="Todos os dados e respostas serão apagados de vez. Esta ação não pode ser desfeita."><i class="bi bi-x-octagon"></i> Apagar de vez</button>
+                                    data-aviso="Todos os dados e respostas serão apagados de vez. Esta ação não pode ser desfeita.">
+                                <i class="bi bi-x-octagon"></i> Apagar de vez
+                            </button>
                         </div>
                     </td>
                 </tr>

@@ -36,10 +36,16 @@
                     <td><span class="badge">{{ usuario.perfil }}</span></td>
                     <td>
                         {{ usuario.celular or '—' }}
-                        {% if usuario.cidade %}<br><small class="hint">{{ usuario.cidade }}{% if usuario.estado %}/{{ usuario.estado }}{% endif %}</small>{% endif %}
+                        {% if usuario.cidade %}
+                            <br><small class="hint">
+                                {{ usuario.cidade }}{% if usuario.estado %}/{{ usuario.estado }}{% endif %}
+                            </small>
+                        {% endif %}
                     </td>
                     <td>
-                        <span class="badge {{ 'ativo' if usuario.ativo else 'inativo' }}">{{ 'Ativo' if usuario.ativo else 'Inativo' }}</span>
+                        <span class="badge {{ 'ativo' if usuario.ativo else 'inativo' }}">
+                            {{ 'Ativo' if usuario.ativo else 'Inativo' }}
+                        </span>
                     </td>
                     <td>{{ usuario.total_vagas }}</td>
                     <td>
@@ -53,7 +59,7 @@
                                 <button type="button" class="button button-small button-danger"
                                         data-excluir="{{ url_for('excluir_usuario', id_usuario=usuario.id_usuario) }}"
                                         data-nome="{{ usuario.nome }}"
-                                        data-aviso="O acesso dessa pessoa ao painel será removido. Esta ação não pode ser desfeita.">
+                                        data-aviso="O acesso dessa pessoa ao painel será removido. Não pode ser desfeito.">
                                     <i class="bi bi-trash3"></i> Excluir
                                 </button>
                             {% endif %}

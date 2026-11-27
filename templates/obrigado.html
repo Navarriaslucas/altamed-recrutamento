@@ -1,4 +1,5 @@
 {% extends 'layout/base.html' %}
+{# Agradecimento depois que a candidatura é gravada (tela limpa, sem menu). #}
 
 {% block titulo_aba %}Candidatura enviada — Grupo Altamed{% endblock %}
 
@@ -9,7 +10,10 @@
             <img src="{{ url_for('static', filename='logo.png') }}" alt="Grupo Altamed">
         </a>
         <h1>Candidatura enviada!</h1>
-        <p>Recebemos seus dados e suas respostas. Se seu perfil seguir para a próxima etapa, entraremos em contato por telefone ou e-mail.</p>
+        <p>
+            Recebemos seus dados e suas respostas. Se seu perfil seguir para a próxima etapa,
+            entraremos em contato por telefone ou e-mail.
+        </p>
         <a class="button" href="{{ url_for('index') }}#vagas">Ver outras vagas</a>
     </div>
 </div>

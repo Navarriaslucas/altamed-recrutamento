@@ -1,4 +1,5 @@
 {% extends 'layout/base.html' %}
+{# Página de erro 403: a pessoa tentou abrir algo que não pode (vaga de outro, área da Gerência). #}
 
 {% block titulo_aba %}Acesso negado — Grupo Altamed{% endblock %}
 
@@ -7,7 +8,10 @@
     <div class="card centralizado">
         <p class="codigo-erro">403</p>
         <h1>Acesso negado</h1>
-        <p>Você não tem permissão para abrir esta página. Ela pertence a outro responsável ou é exclusiva da gerência.</p>
+        <p>
+            Você não tem permissão para abrir esta página.
+            Ela pertence a outro responsável ou é exclusiva da gerência.
+        </p>
         <a class="button" href="{{ url_for('dashboard') }}">Voltar ao painel</a>
     </div>
 </div>

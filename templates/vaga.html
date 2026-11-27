@@ -1,4 +1,5 @@
 {% extends 'layout/base_site.html' %}
+{# Página de uma vaga aberta: descrição, requisitos, atividades e o botão de candidatura. #}
 
 {% block titulo_aba %}{{ vaga.titulo }} — Grupo Altamed{% endblock %}
 
@@ -36,8 +37,12 @@
             <aside class="card apply-box">
                 <p class="hint">Piso salarial</p>
                 <p class="piso-valor">{{ vaga.piso or 'A combinar' }}</p>
-                <a class="button largura-total" href="{{ url_for('candidatar', id_vaga=vaga.id_vaga) }}">Candidatar-se</a>
-                <p class="hint sem-margem-baixo">Leva cerca de 5 minutos: seus dados, 4 perguntas rápidas e o teste de perfil.</p>
+                <a class="button largura-total" href="{{ url_for('candidatar', id_vaga=vaga.id_vaga) }}">
+                    Candidatar-se
+                </a>
+                <p class="hint sem-margem-baixo">
+                    Leva cerca de 5 minutos: seus dados, 4 perguntas rápidas e o teste de perfil.
+                </p>
             </aside>
         </div>
     </div>

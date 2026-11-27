@@ -1,8 +1,11 @@
 {% extends 'layout/base_painel.html' %}
+{# Formulário de vaga: o mesmo template serve para cadastrar (acao='criar') e editar.
+   Os limites de maxlength são os mesmos do validacoes_vaga.py e das colunas do banco. #}
 
 {% block titulo_aba %}{{ 'Nova vaga' if acao == 'criar' else 'Editar vaga' }} — Painel Altamed{% endblock %}
 
 {% block conteudo %}
+{# Endereço do formulário muda conforme o modo #}
 {% if acao == 'criar' %}
     {% set destino = url_for('inserir_vaga') %}
 {% else %}
@@ -10,15 +13,22 @@
 {% endif %}
 
 <div class="page-head">
-    <h1>{{ 'Nova vaga' if acao == 'criar' else 'Editar vaga' }}</h1>
+    <div>
+        <h1>{{ 'Nova vaga' if acao == 'criar' else 'Editar vaga' }}</h1>
+        <p class="subtitulo">Só o título é obrigatório. Requisitos e atividades: um item por linha.</p>
+    </div>
+    <a class="button button-small button-ghost" href="{{ url_for('listar_vagas') }}">
+        <i class="bi bi-arrow-left"></i> Voltar à lista
+    </a>
 </div>
 
 <form action="{{ destino }}" method="post" class="card form-largo">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div class="field">
-        <label for="titulo">Título da vaga</label>
-        <input id="titulo" name="titulo" type="text" required minlength="3" maxlength="120" value="{{ vaga.titulo or '' }}">
+        <label for="titulo">Título da vaga <span class="obrigatorio">*</span></label>
+        <input id="titulo" name="titulo" type="text" required minlength="3" maxlength="120"
+               value="{{ vaga.titulo or '' }}">
     </div>
 
     <div class="two">
@@ -28,15 +38,18 @@
         </div>
         <div class="field">
             <label for="modalidade">Local / modalidade</label>
-            <input id="modalidade" name="modalidade" type="text" maxlength="80" value="{{ vaga.modalidade or '' }}">
+            <input id="modalidade" name="modalidade" type="text" maxlength="80"
+                   value="{{ vaga.modalidade or '' }}">
         </div>
     </div>
 
     <div class="field">
         <label for="piso">Piso salarial</label>
-        <input id="piso" name="piso" type="text" maxlength="60" placeholder="Ex.: R$ 2.800,00" value="{{ vaga.piso or '' }}">
+        <input id="piso" name="piso" type="text" maxlength="60" placeholder="Ex.: R$ 2.800,00"
+               value="{{ vaga.piso or '' }}">
     </div>
 
+    {# O conteúdo do textarea fica colado nas tags: quebra de linha ali vira texto no campo #}
     <div class="field">
         <label for="descricao">Descrição</label>
         <textarea id="descricao" name="descricao" maxlength="5000">{{ vaga.descricao or '' }}</textarea>
@@ -56,7 +69,9 @@
 
     <div class="actions">
         <a class="button button-ghost" href="{{ url_for('listar_vagas') }}">Cancelar</a>
-        <button class="button" type="submit">{{ 'Salvar vaga' if acao == 'criar' else 'Salvar alterações' }}</button>
+        <button class="button" type="submit">
+            <i class="bi bi-check-lg"></i> {{ 'Salvar vaga' if acao == 'criar' else 'Salvar alterações' }}
+        </button>
     </div>
 </form>
 {% endblock %}

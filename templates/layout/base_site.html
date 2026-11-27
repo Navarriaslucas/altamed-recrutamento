@@ -12,7 +12,8 @@
             <a href="{{ url_for('index') }}#quem-somos">Sobre nós</a>
             <a href="{{ url_for('index') }}#vagas">Vagas</a>
             <a href="{{ url_for('index') }}#processo">Processo seletivo</a>
-            <a href="{{ url_for('privacidade') }}" class="{{ 'ativo' if request.endpoint == 'privacidade' }}">Privacidade</a>
+            <a href="{{ url_for('privacidade') }}"
+               class="{{ 'ativo' if request.endpoint == 'privacidade' }}">Privacidade</a>
             <a class="admin-link" href="{{ url_for('login') }}">Acesso Administrador</a>
         </nav>
         <button class="menu-button" data-toggle="#main-nav" aria-controls="main-nav" aria-expanded="false">Menu</button>
