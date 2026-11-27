@@ -24,7 +24,12 @@ def validar_vaga(vaga):
     if vaga['piso'] and len(vaga['piso']) > 60:
         erros.append('O piso salarial pode ter no máximo 60 caracteres.')
 
-    for campo, nome in (('descricao', 'A descrição'), ('requisitos', 'Os requisitos'), ('atividades', 'As atividades')):
+    textos_longos = (
+        ('descricao', 'A descrição'),
+        ('requisitos', 'Os requisitos'),
+        ('atividades', 'As atividades'),
+    )
+    for campo, nome in textos_longos:
         if vaga[campo] and len(vaga[campo]) > LIMITE_TEXTO_LONGO:
             erros.append(f'{nome} pode ter no máximo {LIMITE_TEXTO_LONGO} caracteres.')
 

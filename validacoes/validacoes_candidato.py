@@ -36,7 +36,8 @@ def validar_dados_pessoais(nome, telefone, email):
 
 def validar_questionario(form, perguntas):
     """Confere se todas as perguntas foram respondidas.
-    Nas de múltipla escolha, a resposta precisa ser uma das opções da lista (o HTML pode ser alterado)."""
+    Nas de múltipla escolha, a resposta precisa ser uma das opções da lista
+    (a pessoa pode alterar o HTML pelo F12 e mandar outra coisa)."""
     erros = []
     for numero, pergunta in enumerate(perguntas, start=1):
         resposta = form.get(pergunta['id'], '').strip()
@@ -45,7 +46,8 @@ def validar_questionario(form, perguntas):
         elif pergunta['tipo'] == 'mc' and resposta not in pergunta['opcoes']:
             erros.append(f'Escolha uma das opções da pergunta {numero}.')
         elif len(resposta) > LIMITE_RESPOSTA:
-            erros.append(f'A resposta da pergunta {numero} pode ter no máximo {LIMITE_RESPOSTA} caracteres.')
+            erros.append(f'A resposta da pergunta {numero} pode ter no máximo '
+                         f'{LIMITE_RESPOSTA} caracteres.')
     return erros
 
 
@@ -65,9 +67,11 @@ def validar_disc(form, perguntas_disc):
         menos = form.get(f"disc_{pergunta['n']}_menos", '')
 
         if mais not in letras or menos not in letras:
-            erros.append(f'Teste de perfil, pergunta {numero}: marque a opção que mais combina e a que menos combina com você.')
+            erros.append(f'Teste de perfil, pergunta {numero}: marque a opção que mais '
+                         'combina e a que menos combina com você.')
         elif mais == menos:
-            erros.append(f'Teste de perfil, pergunta {numero}: a mesma opção não pode ser "mais" e "menos" ao mesmo tempo.')
+            erros.append(f'Teste de perfil, pergunta {numero}: a mesma opção não pode '
+                         'ser "mais" e "menos" ao mesmo tempo.')
         else:
             respostas[str(pergunta['n'])] = {'mais': mais, 'menos': menos}
             for opcao in pergunta['opcoes']:

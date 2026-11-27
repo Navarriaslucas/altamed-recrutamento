@@ -138,7 +138,10 @@ def validar_cpf(cpf, id_usuario=0):
     # 111.111.111-11, 222.222.222-22... passam na conta, mas não são CPFs válidos
     if numeros == numeros[0] * 11:
         return 'Informe um CPF válido.'
-    if calcular_digito_cpf(numeros, 9) != int(numeros[9]) or calcular_digito_cpf(numeros, 10) != int(numeros[10]):
+    # Confere os dois dígitos verificadores (10º e 11º números)
+    primeiro_ok = calcular_digito_cpf(numeros, 9) == int(numeros[9])
+    segundo_ok = calcular_digito_cpf(numeros, 10) == int(numeros[10])
+    if not primeiro_ok or not segundo_ok:
         return 'Informe um CPF válido.'
 
     # Compara no mesmo formato em que o CPF fica gravado (000.000.000-00)

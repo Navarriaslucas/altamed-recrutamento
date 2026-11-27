@@ -6,7 +6,8 @@ from mysql.connector import Error, pooling
 load_dotenv()
 
 if os.getenv('DB_NAME') is None:
-    raise RuntimeError('Não achei o arquivo .env. Copie o .env.example para .env e preencha os dados do banco.')
+    raise RuntimeError('Não achei o arquivo .env. Copie o .env.example para .env '
+                       'e preencha os dados do banco.')
 
 CONFIGURACAO = {
     'host': os.getenv('DB_HOST', '127.0.0.1'),
@@ -17,7 +18,11 @@ CONFIGURACAO = {
     'charset': 'utf8mb4',
     'collation': 'utf8mb4_unicode_ci',
     'time_zone': '-03:00',
-    'sql_mode': 'STRICT_TRANS_TABLES,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION',
+    # Modo estrito: o banco recusa dado inválido em vez de cortar ou ajustar
+    'sql_mode': (
+        'STRICT_TRANS_TABLES,NO_ZERO_DATE,'
+        'ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+    ),
     'use_pure': True,
 }
 

@@ -18,7 +18,8 @@ senha = getpass('Senha (mínimo 8 caracteres, com letras e números): ')
 confirmacao = getpass('Repita a senha: ')
 
 # Usa as mesmas regras do formulário do painel
-erros = [erro for erro in (validar_nome(nome), validar_email(email), validar_senha(senha, confirmacao)) if erro]
+verificacoes = (validar_nome(nome), validar_email(email), validar_senha(senha, confirmacao))
+erros = [erro for erro in verificacoes if erro]
 gerencia = execute_one("SELECT id_perfil FROM perfis WHERE nome = 'Gerência'")
 if gerencia is None:
     erros.append('O perfil Gerência não existe. Importe o banco.sql antes.')
