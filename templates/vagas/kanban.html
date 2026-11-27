@@ -1,14 +1,21 @@
 {% extends 'layout/base_painel.html' %}
+{# Kanban da vaga: uma coluna por etapa. Arrastar um cartão chama a rota mover_candidato
+   pelo JavaScript (fetch com o token CSRF no cabeçalho). #}
 
 {% block titulo_aba %}{{ vaga.titulo }} — Painel Altamed{% endblock %}
 
 {% block conteudo %}
-<p class="crumbs"><a href="{{ url_for('listar_vagas') }}">← Vagas</a></p>
+<p class="crumbs"><a href="{{ url_for('listar_vagas') }}"><i class="bi bi-arrow-left"></i> Vagas</a></p>
 
 <div class="page-head">
-    <h1>{{ vaga.titulo }} <span class="badge {{ vaga.status }}">{{ vaga.status|capitalize }}</span></h1>
+    <div>
+        <h1>{{ vaga.titulo }} <span class="badge {{ vaga.status }}">{{ vaga.status|capitalize }}</span></h1>
+        <p class="subtitulo">Arraste os cartões entre as colunas para mudar a etapa. Clique no nome para abrir o perfil.</p>
+    </div>
+    <a class="button button-small button-ghost" href="{{ url_for('editar_vaga', id_vaga=vaga.id_vaga) }}">
+        <i class="bi bi-pencil"></i> Editar vaga
+    </a>
 </div>
-<p class="hint">Arraste os cartões entre as colunas para mudar a etapa. Clique no nome para abrir o perfil.</p>
 
 <div class="board">
     {% for etapa in ETAPAS %}
@@ -18,12 +25,15 @@
                 {% for candidato in colunas[etapa] %}
                     <div class="kcard" draggable="true"
                          data-url="{{ url_for('mover_candidato', id_candidato=candidato.id_candidato) }}">
-                        <a href="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}"><strong>{{ candidato.nome }}</strong></a>
-                        <small>{{ candidato.email }}</small><br>
-                        <small>
-                            {{ 'Entrevistado' if candidato.entrevistado else 'Sem entrevista' }}
-                            {% if candidato.disc_dominante %} · DISC: {{ candidato.disc_dominante }}{% endif %}
-                        </small>
+                        <span class="avatar pequeno" aria-hidden="true">{{ candidato.nome|iniciais }}</span>
+                        <div class="info">
+                            <a href="{{ url_for('ver_candidato', id_candidato=candidato.id_candidato) }}"><strong>{{ candidato.nome }}</strong></a>
+                            <small>{{ candidato.email }}</small><br>
+                            <small>
+                                {% if candidato.entrevistado %}<i class="bi bi-check2-circle"></i> Entrevistado{% else %}Sem entrevista{% endif %}
+                                {% if candidato.disc_dominante %} · DISC: {{ candidato.disc_dominante }}{% endif %}
+                            </small>
+                        </div>
                     </div>
                 {% endfor %}
             </div>

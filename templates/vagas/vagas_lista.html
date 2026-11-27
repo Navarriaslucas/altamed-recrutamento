@@ -5,7 +5,7 @@
 {% block conteudo %}
 <div class="page-head">
     <h1>{{ 'Vagas' if me.perfil == 'Gerência' else 'Minhas vagas' }}</h1>
-    <a class="button button-small" href="{{ url_for('inserir_vaga') }}">Nova vaga</a>
+    <a class="button button-small" href="{{ url_for('inserir_vaga') }}"><i class="bi bi-plus-lg"></i> Nova vaga</a>
 </div>
 
 <div class="table-wrap">
@@ -32,8 +32,8 @@
                     <td>{{ vaga.total_candidatos }}</td>
                     <td>
                         <div class="actions">
-                            <a class="button button-small button-ghost" href="{{ url_for('kanban', id_vaga=vaga.id_vaga) }}">Kanban</a>
-                            <a class="button button-small button-ghost" href="{{ url_for('editar_vaga', id_vaga=vaga.id_vaga) }}">Editar</a>
+                            <a class="button button-small button-ghost" href="{{ url_for('kanban', id_vaga=vaga.id_vaga) }}"><i class="bi bi-kanban"></i> Kanban</a>
+                            <a class="button button-small button-ghost" href="{{ url_for('editar_vaga', id_vaga=vaga.id_vaga) }}"><i class="bi bi-pencil"></i> Editar</a>
                             {% for status, rotulo in [('aberta', 'Reabrir'), ('pausada', 'Pausar'), ('encerrada', 'Encerrar')] if status != vaga.status %}
                                 <form method="post" action="{{ url_for('mudar_status_vaga', id_vaga=vaga.id_vaga) }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -45,7 +45,7 @@
                                 <button type="button" class="button button-small button-danger"
                                         data-excluir="{{ url_for('excluir_vaga', id_vaga=vaga.id_vaga) }}"
                                         data-nome="{{ vaga.titulo }}"
-                                        data-aviso="A vaga não tem candidatos. Esta ação não pode ser desfeita.">Excluir</button>
+                                        data-aviso="A vaga não tem candidatos. Esta ação não pode ser desfeita."><i class="bi bi-trash3"></i> Excluir</button>
                             {% endif %}
                         </div>
                     </td>

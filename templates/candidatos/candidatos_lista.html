@@ -5,7 +5,7 @@
 {% block conteudo %}
 <div class="page-head">
     <h1>Candidatos</h1>
-    <a class="button button-small button-ghost" href="{{ url_for('lixeira_candidatos') }}">Lixeira</a>
+    <a class="button button-small button-ghost" href="{{ url_for('lixeira_candidatos') }}"><i class="bi bi-trash3"></i> Lixeira</a>
 </div>
 
 {# Busca é leitura: vai por GET e não precisa de csrf_token #}
@@ -40,7 +40,7 @@
         </select>
     </div>
     <div class="actions">
-        <button class="button button-small" type="submit">Filtrar</button>
+        <button class="button button-small" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
         <a class="button button-small button-ghost" href="{{ url_for('listar_candidatos') }}">Limpar</a>
     </div>
 </form>
@@ -66,7 +66,7 @@
                         <small class="hint">{{ candidato.email }}</small>
                     </td>
                     <td>{{ candidato.vaga_titulo }}</td>
-                    <td><span class="badge">{{ candidato.etapa }}</span></td>
+                    <td><span class="badge etapa-{{ candidato.etapa|lower }}">{{ candidato.etapa }}</span></td>
                     <td>{{ candidato.disc_dominante or '—' }}</td>
                     <td>{{ candidato.criado_em.strftime('%d/%m/%Y') }}</td>
                 </tr>

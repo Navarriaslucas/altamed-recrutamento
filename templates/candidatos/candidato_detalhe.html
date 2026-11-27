@@ -6,11 +6,11 @@
 <p class="crumbs"><a href="{{ url_for('kanban', id_vaga=candidato.vaga_id) }}">← {{ candidato.vaga_titulo }}</a></p>
 
 <div class="page-head">
-    <h1>{{ candidato.nome }} <span class="badge">{{ candidato.etapa }}</span></h1>
+    <h1>{{ candidato.nome }} <span class="badge etapa-{{ candidato.etapa|lower }}">{{ candidato.etapa }}</span></h1>
     <button type="button" class="button button-small button-ghost"
             data-excluir="{{ url_for('excluir_candidato', id_candidato=candidato.id_candidato) }}"
             data-nome="{{ candidato.nome }}"
-            data-aviso="O candidato vai para a lixeira e pode ser restaurado depois.">Mover para a lixeira</button>
+            data-aviso="O candidato vai para a lixeira e pode ser restaurado depois."><i class="bi bi-trash3"></i> Mover para a lixeira</button>
 </div>
 
 <div class="two">
@@ -49,7 +49,7 @@
                 <label for="parecer">Parecer do entrevistador</label>
                 <textarea id="parecer" name="parecer" maxlength="5000">{{ candidato.parecer or '' }}</textarea>
             </div>
-            <button class="button" type="submit">Salvar perfil</button>
+            <button class="button" type="submit"><i class="bi bi-check-lg"></i> Salvar perfil</button>
         </form>
     </section>
 

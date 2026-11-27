@@ -1,21 +1,48 @@
 {% extends 'layout/base_painel.html' %}
+{# Dashboard: números gerais e gráficos de barra feitos só com CSS.
+   data-contar faz o número "contar" até o valor (app.js); a largura das barras vem do template. #}
 
 {% block conteudo %}
 <div class="page-head">
-    <h1>Olá, {{ me.nome.split()[0] }}</h1>
-    <a class="button button-small" href="{{ url_for('inserir_vaga') }}">Nova vaga</a>
+    <div>
+        <h1>Olá, {{ me.nome.split()[0] }}</h1>
+        <p class="subtitulo">
+            {{ 'Visão de todas as vagas do Grupo Altamed.' if me.perfil == 'Gerência' else 'Resumo das suas vagas e candidatos.' }}
+        </p>
+    </div>
+    <a class="button button-small" href="{{ url_for('inserir_vaga') }}">
+        <i class="bi bi-plus-lg"></i> Nova vaga
+    </a>
 </div>
 
 <div class="kpis">
-    <div class="card kpi"><strong>{{ abertas }}</strong><span>vagas abertas</span></div>
-    <div class="card kpi"><strong>{{ total }}</strong><span>{{ 'candidatos em todas as vagas' if me.perfil == 'Gerência' else 'candidatos nas suas vagas' }}</span></div>
-    <div class="card kpi"><strong>{{ por_etapa['Aprovado'] }}</strong><span>aprovados</span></div>
-    <div class="card kpi"><strong>{{ conversao }}%</strong><span>taxa de conversão (aprovados ÷ candidatos)</span></div>
+    <div class="card kpi">
+        <span class="kpi-icone"><i class="bi bi-briefcase"></i></span>
+        <div><strong data-contar="{{ abertas }}">{{ abertas }}</strong><span>vagas abertas</span></div>
+    </div>
+    <div class="card kpi">
+        <span class="kpi-icone escuro"><i class="bi bi-people"></i></span>
+        <div>
+            <strong data-contar="{{ total }}">{{ total }}</strong>
+            <span>{{ 'candidatos em todas as vagas' if me.perfil == 'Gerência' else 'candidatos nas suas vagas' }}</span>
+        </div>
+    </div>
+    <div class="card kpi">
+        <span class="kpi-icone verde"><i class="bi bi-patch-check"></i></span>
+        <div><strong data-contar="{{ por_etapa['Aprovado'] }}">{{ por_etapa['Aprovado'] }}</strong><span>aprovados</span></div>
+    </div>
+    <div class="card kpi">
+        <span class="kpi-icone amarelo"><i class="bi bi-graph-up-arrow"></i></span>
+        <div>
+            <strong data-contar="{{ conversao }}" data-sufixo="%">{{ conversao }}%</strong>
+            <span>taxa de conversão (aprovados ÷ candidatos)</span>
+        </div>
+    </div>
 </div>
 
 <div class="two">
     <section class="card">
-        <h2 class="titulo-card">Candidatos por vaga</h2>
+        <h2 class="titulo-card"><i class="bi bi-bar-chart"></i> Candidatos por vaga</h2>
         {% for vaga in vagas %}
             <div class="bar-row">
                 <a href="{{ url_for('kanban', id_vaga=vaga.id_vaga) }}">{{ vaga.titulo|truncate(22) }}</a>
@@ -28,10 +55,10 @@
     </section>
 
     <section class="card">
-        <h2 class="titulo-card">Candidatos por etapa</h2>
+        <h2 class="titulo-card"><i class="bi bi-funnel"></i> Candidatos por etapa</h2>
         {% for etapa in ETAPAS %}
             <div class="bar-row">
-                <span>{{ etapa }}</span>
+                <span class="badge etapa-{{ etapa|lower }}">{{ etapa }}</span>
                 <div class="bar"><i style="width: {{ (100 * por_etapa[etapa] / total) if total else 0 }}%"></i></div>
                 <strong>{{ por_etapa[etapa] }}</strong>
             </div>

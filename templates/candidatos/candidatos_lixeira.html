@@ -33,12 +33,12 @@
                         <div class="actions">
                             <form method="post" action="{{ url_for('restaurar_candidato', id_candidato=candidato.id_candidato) }}">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="button button-small button-ghost" type="submit">Restaurar</button>
+                                <button class="button button-small button-ghost" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button>
                             </form>
                             <button type="button" class="button button-small button-danger"
                                     data-excluir="{{ url_for('apagar_candidato', id_candidato=candidato.id_candidato) }}"
                                     data-nome="{{ candidato.nome }}"
-                                    data-aviso="Todos os dados e respostas serão apagados de vez. Esta ação não pode ser desfeita.">Apagar de vez</button>
+                                    data-aviso="Todos os dados e respostas serão apagados de vez. Esta ação não pode ser desfeita."><i class="bi bi-x-octagon"></i> Apagar de vez</button>
                         </div>
                     </td>
                 </tr>
